@@ -69,7 +69,7 @@ import pizza.kulhad.medslave.THEMES
 /* ---------------------------------------------------------------- settings (#sp): a menu of Appearance, Reviewing, Data */
 @Composable
 fun SettingsPanel(rs: Rs) {
-    val names = mapOf("ap" to "Appearance", "rv" to "Reviewing", "fd" to "Feed", "hd" to "Hidden cards", "hs" to "Hidden subjects", "ff" to "Feed filters", "dk" to "Decks", "pg" to "Progress")
+    val names = mapOf("ap" to "Appearance", "rv" to "Reviewing", "fd" to "Feed", "hd" to "Hidden cards", "hs" to "Hidden subjects", "ff" to "Feed filters", "dk" to "Decks", "up" to "Updates", "pg" to "Progress")
     androidx.activity.compose.BackHandler(rs.settingsSec != null) { rs.settingsSec = upOf(rs.settingsSec) }
     Popup({ SettingsTitle(rs, names) }, { rs.settingsOpen = false }) { SettingsBody(rs, names) }
 }
@@ -99,7 +99,7 @@ private fun SettingsBody(rs: Rs, names: Map<String, String>) {
             }.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
             when (sec) {
-                null -> listOf("ap" to Ic.PALETTE, "rv" to Ic.CARDS, "fd" to Ic.HOME, "dk" to Ic.DB, "pg" to Ic.HISTORY).forEachIndexed { i, (k, ic) -> SecRow(rs, names, i, k, ic) }
+                null -> listOf("ap" to Ic.PALETTE, "rv" to Ic.CARDS, "fd" to Ic.HOME, "dk" to Ic.DB, "up" to Ic.UPDATE, "pg" to Ic.HISTORY).forEachIndexed { i, (k, ic) -> SecRow(rs, names, i, k, ic) }
                 "fd" -> {
                     rs.feed.hiddenTick // the counts follow the lists
                     SecRow(rs, names, 0, "ff", Ic.FILTER, rs.feed.filters.size)
@@ -179,9 +179,25 @@ private fun SettingsBody(rs: Rs, names: Map<String, String>) {
                 "hs" -> HiddenSubjSec(rs)
                 "ff" -> FiltersSec(rs)
                 "dk" -> DecksSec(rs)
+                "up" -> UpdatesSec(rs)
                 "pg" -> ProgressSec(rs)
             }
         }
+    }
+}
+
+/** Settings › Updates: auto updates (on by default) and a check for a newer release now */
+@Composable
+private fun UpdatesSec(rs: Rs) {
+    val u = rs.updater
+    Row2("Auto updates", "A newer release downloads and goes to the installer as soon as it's found. Android still asks you to confirm") {
+        Switch(rs.set.autoupdate) {
+            rs.set.autoupdate = it
+            rs.set.save()
+        }
+    }
+    Row2("Check for updates", u.lookMsg.ifEmpty { "Look for a newer release on GitHub" }) {
+        Btn(if (u.checking) "Checking…" else "Check", enabled = !u.checking, h = 37.dp, size = 14.4.sp, pad = 18.dp) { u.look() }
     }
 }
 

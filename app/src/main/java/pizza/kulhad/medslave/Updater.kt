@@ -76,24 +76,52 @@ class Updater(private val rs: Rs) {
         if (checked) return
         checked = true
         whatsNew()
+        runCatching { dir.deleteRecursively() }
+        look(manual = false)
+    }
+
+    /** Settings › Updates: the status line under the check button ("Checking…", "You have the latest version", …) */
+    var lookMsg by mutableStateOf("")
+    var checking by mutableStateOf(false)
+
+    /** asks GitHub for the latest release. A newer one is offered in the popup, or, with auto updates on, downloaded and handed to the
+     installer at once. manual: the Settings button, which also reports the outcome (an automatic check stays quiet) */
+    fun look(manual: Boolean = true) {
+        if (checking) return
+        checking = true
+        if (manual) lookMsg = "Checking…"
         thread {
-            runCatching { dir.deleteRecursively() }
-            runCatching {
-                val c = URL("https://api.github.com/repos/AnubisNekhet/medslave-mobile/releases/latest").openConnection() as HttpURLConnection
-                c.connectTimeout = 8000
-                c.readTimeout = 10000
-                c.setRequestProperty("Accept", "application/vnd.github+json")
-                if (c.responseCode != 200) return@thread
-                val j = JSONObject(c.inputStream.use { String(it.readBytes()) })
-                val tag = j.optString("tag_name")
-                if (tag.isEmpty() || !newerVersion(tag, current())) return@thread
-                val assets = j.optJSONArray("assets") ?: return@thread
-                val all = (0 until assets.length()).map { assets.getJSONObject(it) }.filter { it.optString("name").endsWith(".apk") }
-                val a = all.firstOrNull { it.optString("name") == "medslave-Universal.apk" } ?: all.firstOrNull() ?: return@thread
-                val o = Offer(tag.trimStart('v'), a.getString("browser_download_url"), a.optLong("size"))
-                h.post { offer = o }
+            val r = runCatching { latest() }
+            h.post {
+                checking = false
+                r.onFailure { if (manual) lookMsg = "Couldn't reach GitHub. Try again" }
+                r.onSuccess { o ->
+                    if (o == null) {
+                        if (manual) lookMsg = "You have the latest version"
+                    } else {
+                        lookMsg = if (manual) "Version ${o.version} is out" else ""
+                        offer = o
+                        if (rs.set.autoupdate) update()
+                    }
+                }
             }
         }
+    }
+
+    /** the newer release's APK, or null when this version is the latest. Throws when GitHub can't be read */
+    private fun latest(): Offer? {
+        val c = URL("https://api.github.com/repos/AnubisNekhet/medslave-mobile/releases/latest").openConnection() as HttpURLConnection
+        c.connectTimeout = 8000
+        c.readTimeout = 10000
+        c.setRequestProperty("Accept", "application/vnd.github+json")
+        if (c.responseCode != 200) error("HTTP ${c.responseCode}")
+        val j = JSONObject(c.inputStream.use { String(it.readBytes()) })
+        val tag = j.optString("tag_name")
+        if (tag.isEmpty() || !newerVersion(tag, current())) return null
+        val assets = j.optJSONArray("assets") ?: return null
+        val all = (0 until assets.length()).map { assets.getJSONObject(it) }.filter { it.optString("name").endsWith(".apk") }
+        val a = all.firstOrNull { it.optString("name") == "medslave-Universal.apk" } ?: all.firstOrNull() ?: return null
+        return Offer(tag.trimStart('v'), a.getString("browser_download_url"), a.optLong("size"))
     }
 
     fun later() {

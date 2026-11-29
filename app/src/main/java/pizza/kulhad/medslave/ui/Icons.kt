@@ -104,6 +104,7 @@ object Ic {
     const val PALETTE = "<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"8.5\" cy=\"10\" r=\"1.2\"/><circle cx=\"12\" cy=\"7.5\" r=\"1.2\"/><circle cx=\"15.5\" cy=\"10\" r=\"1.2\"/><path d=\"M12 21a2.5 2.5 0 0 1 0-5h2a3 3 0 0 0 3-3\"/>"
     const val CARDS = "<rect x=\"7\" y=\"3\" width=\"12\" height=\"16\" rx=\"2\"/><path d=\"M5 6.5v12a2 2 0 0 0 2 2h9\"/>"
     const val DB = "<ellipse cx=\"12\" cy=\"5.5\" rx=\"7.5\" ry=\"2.8\"/><path d=\"M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8\"/>"
+    const val UPDATE = "<path d=\"M21 12a9 9 0 1 1-2.6-6.4\"/><path d=\"M21 3v6h-6\"/>"
     const val ALL = "<path d=\"M12 2v20\"/><path d=\"M9.5 5.5c.5-1.3 1.5-2 2.5-2 1.7 0 3 .9 3 2.2S13.7 8 12 8s-3 .9-3 2.2 1.3 2.3 3 2.3 3 .9 3 2.2-1.3 2.3-3 2.3-3 .9-3 2.2 1.3 2.3 3 2.3\"/><circle cx=\"9.3\" cy=\"5.6\" r=\".6\" fill=\"currentColor\"/>"
 }
 
