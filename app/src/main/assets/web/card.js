@@ -19,7 +19,7 @@ return `<div class="tinder-swipe" id="swipe"><div class="${m}-wrap${stage?' flip
 function draw(){const st=$('#stage');st.innerHTML='<div class="wrap">'+render()+'</div>';
  imgs(st);
  mj(st);st.querySelectorAll('.prettify-deck').forEach(d=>d.scrollLeft=d.scrollWidth);fitX();watchSz();
- {const b=$('#allClozeBtn');if(b)b.onclick=()=>revealAll(b)}syncNxt()}
+ {const b=$('#allClozeBtn');if(b)b.onclick=()=>revealAll(b)}syncNxt();fitX()}
 /* the card on screen: in Flip, the face showing */
 TURN=true;
 /* the card on show; an MCQ answer turned over (Hide explanation) gives the side that's facing */
@@ -46,10 +46,15 @@ const front=()=>document.querySelector('#stage .flip-front,#stage .fade-front')|
 function reveal(n){const q='.cloze:not(.cloze-inactive):not(.cloze-revealed)',r=front();[...r.querySelectorAll(q)].slice(0,n).forEach(c=>{if(c.hasAttribute('data-cloze'))c.innerHTML=c.getAttribute('data-cloze');c.classList.add('cloze-revealed')});mj(r);syncNxt();fitX()}
 function seqLeft(){if(stage||!document.querySelector('#stage .sequentialCloze'))return 0;return front().querySelectorAll('.cloze:not(.cloze-inactive):not(.cloze-revealed)').length}
 function seqN(){const s=document.querySelector('#stage .sequentialCloze');return Math.max(1,+(s&&s.dataset.n)||1)}
+/* Reels with the button setting: the same button at the card's bottom (once answered it stays, to fade out with the question side) */
+function czBtn(n){if(stage)return;let r=document.querySelector('#stage .cz-row');const c=front().querySelector('.prettify-flashcard');
+ if(!n||!SET.czCard||!c){if(r)r.remove();return}
+ if(!r){r=document.createElement('div');r.className='cz-row';r.innerHTML='<button id="czBtn"></button>';c.appendChild(r)}
+ r.firstChild.textContent=n>seqN()?'Next Cloze ›':'Show answer ›'}
 /* the app's Next button shows 'Next Cloze' while more is hidden than one step reveals; the next group pulses */
-function syncNxt(){const n=seqLeft();document.querySelectorAll('#stage .cloze-pulse').forEach(e=>e.classList.remove('cloze-pulse'));
+function syncNxt(){const n=seqLeft();czBtn(n);document.querySelectorAll('#stage .cloze-pulse').forEach(e=>e.classList.remove('cloze-pulse'));
  if(n)[...front().querySelectorAll('.cloze:not(.cloze-inactive):not(.cloze-revealed)')].slice(0,seqN()).forEach(f=>f.classList.add('cloze-pulse'));A_.st(n,seqN())}
-$('#stage').addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.cloze-pulse'))A_.tap()});
+$('#stage').addEventListener('click',e=>{if(!stage&&e.target.closest&&e.target.closest(SET.czTap?'.cloze-pulse':'#czBtn'))A_.tap()});
 function revealAll(b){const r=document.querySelector('#stage .flip-back,#stage .fade-back')||$('#stage');r.querySelectorAll('.cloze-inactive[data-cloze]').forEach(c=>{c.innerHTML=c.getAttribute('data-cloze');c.classList.add('cloze-revealed')});mj(r);b.style.display='none';fitX()}
 /* the answer in Flip: basic cards flip, cloze + occlusion fade; the fade glides the card's height from the question's to the answer's */
 function answer(rm){stage=1;const w=document.querySelector('#stage .flip-wrap,#stage .fade-wrap');if(!w)return;document.querySelectorAll('#stage .prettify-flashcard').forEach(c=>c.scrollTop=0);fitX();
@@ -63,6 +68,7 @@ const R={
  init(paths,source,expl,tags){DATA.paths=paths;R.opts(source,expl,tags)},
  opts(source,expl,tags){SET.source=!!source;SET.expl=expl!==false;SET.tags=!!tags},
  hidex(v){SET.hidex=!!v},
+ cloze(tap,card){SET.czTap=!!tap;SET.czCard=!!card},
  /* turn an MCQ answer over to its explanation and back: ax 'y' sideways (Flip, Reels), 'x' up/down (Tinder); dir the swipe's way */
  turn(ax,dir){const r=document.querySelector('#stage .mcq-rot');if(!r)return;r.dataset.ax=ax;const a=(+r.dataset.a||0)+dir*180;r.dataset.a=a;
   r.style.transform=ax=='y'?`rotateY(${a}deg)`:`rotateX(${-a}deg)`;r.classList.toggle('turned',Math.abs(a/180)%2==1);setTimeout(scRep,480)},   /* Settings › Reviewing */

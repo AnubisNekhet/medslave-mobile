@@ -7,6 +7,7 @@ import android.graphics.Rect
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings.Global
 import android.view.PixelCopy
 import androidx.compose.animation.core.Animatable
@@ -123,6 +124,10 @@ class Rs(val ctx: Context) {
     var screenH = 0f
     var density = 1f
 
+    /** when a cloze (or the card's Next Cloze button) was last tapped: such a tap isn't half of a Reels double tap */
+    var clozeTapAt = 0L
+    fun clozeOpts() = web.cloze(!set.clozebtn, set.clozebtn && set.reels)
+
     fun rm() = Global.getFloat(ctx.contentResolver, Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
     private fun post(f: () -> Unit) = main.post(f)
 
@@ -136,6 +141,7 @@ class Rs(val ctx: Context) {
                 deck = d
                 loaded = true
                 web.init(d.paths, set.source, set.tags, set.hidex)
+                clozeOpts()
                 if (d.broken.isNotEmpty() && dialog == null) dialog = Dlg(if (d.broken.size == 1) "One deck couldn’t be read. Delete it in Settings › Decks and add it again." else "${d.broken.size} decks couldn’t be read. Delete them in Settings › Decks and add them again.")
                 pending?.let {
                     pending = null
@@ -321,6 +327,10 @@ class Rs(val ctx: Context) {
     /** an MCQ's verdict from the option tapped (null: none tapped) */
     private var mcqOk: Boolean? = null
     init {
+        web.onTap = {
+            clozeTapAt = SystemClock.uptimeMillis()
+            if (stage == 0) advance()
+        }
         web.onPick = { ok ->
             if (cur?.n?.mcq == true && stage == 0) {
                 mcqOk = ok
@@ -466,8 +476,8 @@ class Rs(val ctx: Context) {
     }
 
     /* ---------------------------------------------------------------- going forward (review.js) */
-    /** question side: reveal (or the next sequential cloze step). answer side: ok false = missed it (requeued) */
-    fun advance(sw: Boolean = false, ok0: Boolean = true) {
+    /** question side: reveal (or the next sequential cloze step; whole: straight to the answer). answer side: ok false = missed it (requeued) */
+    fun advance(sw: Boolean = false, ok0: Boolean = true, whole: Boolean = false) {
         val c = cur ?: return
         if (leaving) return
         /* an MCQ: the picked option decides (a wrong pick comes back later; swiping down or Repost still means missed). a swipe on the
@@ -484,7 +494,7 @@ class Rs(val ctx: Context) {
             verdict(c, ok)
             return if (set.flip) leave(if (ok || reelMcq) -1 else 1, ok) else next() // Reels Mode: an MCQ's answer always scrolls up
         }
-        if (!sw && web.seqLeft > web.seqN) {
+        if (!sw && !whole && web.seqLeft > web.seqN) {
             web.step()
             return
         }
@@ -783,6 +793,7 @@ class Rs(val ctx: Context) {
             study = false
             heatTick++
             web.init(deck.paths, set.source, set.tags, set.hidex)
+            clozeOpts()
             feed.show() // the feed's heatmap post shows the imported activity
         }
     }
@@ -942,6 +953,7 @@ class Rs(val ctx: Context) {
                     dkMsg = ""
                     deck = d
                     web.init(d.paths, set.source, set.tags, set.hidex)
+                    clozeOpts()
                 }
             }
         }

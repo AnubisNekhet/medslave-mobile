@@ -187,6 +187,10 @@ class CardWeb(ctx: Context) : Page(ctx, "card.html", true, { CardBridge(it as Ca
     }
     fun hidex(v: Boolean) = js("R.hidex($v)")
 
+    /** how sequential clozes step: a tap on the pulsing cloze (tap), or a button; card: that button is drawn on the card itself (Reels, which
+     has no footer) */
+    fun cloze(tap: Boolean, card: Boolean) = js("R.cloze($tap,$card)")
+
     /** turns an MCQ answer over to its explanation and back (Hide explanation): sideways ("y") or up/down ("x"), dir the swipe's way */
     fun turn(ax: String, dir: Int) = js("R.turn('$ax',$dir)")
 

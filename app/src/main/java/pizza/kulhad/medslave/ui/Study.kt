@@ -290,7 +290,7 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.cardGest
         val wy = rs.stageRect.top + down.position.y
         if (rs.reels.excl.any { it.contains(Offset(wx, wy)) }) {
             taps.t = 0
-        } else if (tUp - taps.t < 320 && abs(down.position.x - taps.x) < 40 * d && abs(down.position.y - taps.y) < 40 * d) {
+        } else if (rs.clozeTapAt < taps.t && tUp - taps.t < 320 && abs(down.position.x - taps.x) < 40 * d && abs(down.position.y - taps.y) < 40 * d) {
             taps.t = 0
             rs.reels.burst(down.position.x, down.position.y)
         } else {
@@ -340,9 +340,9 @@ private fun Footer(rs: Rs, reels: Boolean) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             IconBtn(Ic.HOME, Modifier.size(42.dp, 38.dp)) { rs.home() }
             IconBtn(Ic.PIE, Modifier.size(42.dp, 38.dp)) { rs.progressOpen = true }
-            val cl = rs.stage == 0 && rs.web.seqLeft > rs.web.seqN
+            val cl = rs.set.clozebtn && rs.stage == 0 && rs.web.seqLeft > rs.web.seqN
             val s = RoundedCornerShape(8.dp)
-            Box(Modifier.height(38.dp).border(1.dp, P.border, s).press(bg = P.card, shape = s) { rs.advance() }.padding(horizontal = 25.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.height(38.dp).border(1.dp, P.border, s).press(bg = P.card, shape = s) { rs.advance(whole = !rs.set.clozebtn) }.padding(horizontal = 25.dp), contentAlignment = Alignment.Center) {
                 Txt("Next ›", bold = true, modifier = Modifier.alpha(if (cl) 0f else 1f))
                 Txt("Next Cloze ›", bold = true, modifier = Modifier.alpha(if (cl) 1f else 0f))
             }

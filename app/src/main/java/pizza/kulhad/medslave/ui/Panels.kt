@@ -131,6 +131,16 @@ private fun SettingsBody(rs: Rs, names: Map<String, String>) {
                             }
                         }
                     }
+                    Row2("Next cloze", if (rs.set.clozebtn) "Cards with one-by-one clozes: a button at the bottom reveals the next" else "Cards with one-by-one clozes: tap the pulsing cloze to reveal it")
+                    Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                        listOf(false to "Tap the cloze", true to "Button").forEach { (v, l) ->
+                            Btn(l, Modifier.weight(1f), p = rs.set.clozebtn == v, h = 37.dp, size = 14.4.sp) {
+                                rs.set.clozebtn = v
+                                rs.clozeOpts()
+                                opts()
+                            }
+                        }
+                    }
                     Row2("Show tags", "At the bottom of each card") {
                         Switch(rs.set.tags) {
                             rs.set.tags = it
@@ -555,6 +565,7 @@ private fun setStyle(rs: Rs, v: String) {
         rs.set.style = v
     }
     rs.set.save()
+    rs.clozeOpts()
     redraw(rs)
     rs.reels.onCard()
 }
