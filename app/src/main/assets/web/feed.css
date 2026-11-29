@@ -106,6 +106,7 @@ button:active,button:hover{background:none;color:inherit}
 .f-hg i.l1{background:color-mix(in srgb,var(--hm) 22%,transparent)}.f-hg i.l2{background:color-mix(in srgb,var(--hm) 42%,transparent)}
 .f-hg i.l3{background:color-mix(in srgb,var(--hm) 66%,transparent)}.f-hg i.l4{background:color-mix(in srgb,var(--hm) 92%,transparent)}
 .f-hg i.t{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--hm) 70%,transparent)}
+.f-hg i.sel{box-shadow:inset 0 0 0 2px var(--text-fg)}   /* the day last tapped (inside its cell, so the scroller doesn't clip it) */
 .f-hmt{padding:8px 12px 0;font-size:12px;color:var(--text-fg-faint)}.f-hmt:empty{display:none}
 .f-pa .f-sv{margin-left:auto}
 .f-lk.on{color:var(--like,#ff3040)}.f-lk.on svg{fill:currentColor}

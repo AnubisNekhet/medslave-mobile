@@ -99,7 +99,8 @@ ${p.cm.length?`<div class="f-pv f-cm">View all ${fmt(p.coms)} comments</div>`:''
 function heat(m){ACT=m||{};if(!F.acc.length){$('#posts [data-i="h"]')?.remove();HJ='';return}   /* no deck: no heatmap post */
  const j=JSON.stringify(ACT);if(j==HJ&&$('#posts [data-i="h"]'))return;HJ=j;const old=$('#posts [data-i="h"]'),t=document.createElement('div');t.innerHTML=heatPost(ACT);const el=t.firstElementChild;
  old?old.replaceWith(el):$('#posts').prepend(el);const h=el.querySelector('.f-hm');h.scrollLeft=h.scrollWidth}
-document.addEventListener('click',e=>{const c=e.target.closest('.f-hg i[data-k]');if(!c)return;const d=new Date(c.dataset.k+'T00:00'),n=+c.dataset.c,t=c.closest('.f-post')?.querySelector('.f-hmt');
+document.addEventListener('click',e=>{const c=e.target.closest('.f-hg i[data-k]');if(!c)return;c.parentElement.querySelector('i.sel')?.classList.remove('sel');c.classList.add('sel');
+ const d=new Date(c.dataset.k+'T00:00'),n=+c.dataset.c,t=c.closest('.f-post')?.querySelector('.f-hmt');
  if(t)t.textContent=d.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'})+' · '+n+' card'+(n==1?'':'s')+' done'});
 
 /* ---- "online" loading: a post's card starts as a shimmering placeholder and turns up after a believable delay, mostly .2–.9s, now
