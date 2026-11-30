@@ -632,7 +632,9 @@ class Rs(val ctx: Context) {
         scope.launch {
             delay(if (rm()) 0 else 420)
             val c = cur
-            if (c != null && !leaving) {
+            if (c != null && !leaving && !set.missswipe) {
+                reels.marked = true // the card stays: it's counted missed when it's swiped on
+            } else if (c != null && !leaving) {
                 if (stage == 0) {
                     store.actBump()
                     heatTick++

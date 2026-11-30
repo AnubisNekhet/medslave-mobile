@@ -111,6 +111,7 @@ class Settings(private val st: Store) {
     var accent by mutableStateOf(-1) // the accent: an index into the theme's accents(); -1 = the theme's blue, the default (Settings › Appearance)
     var redlike by mutableStateOf(true) // likes in Instagram red instead of the accent, on by default (Settings › Appearance, Reels Mode; stored as likered)
     var likemiss by mutableStateOf(false) // Reels Mode: Like is the "missed it" button and Repost is hidden (Settings › Reviewing); off: Repost
+    var missswipe by mutableStateOf(true) // Reels Mode: Repost or Like swipes on by itself (Settings › Reviewing › Swipe after answering wrong); off: the card stays, marked
     var fakeload by mutableStateOf(true) // pretend-online waits: post placeholders, comment and refresh delays (Settings › Appearance)
     var mode by mutableStateOf("auto") // light or dark: auto (the phone's) | light | dark (Settings › Appearance › Mode)
     var reels by mutableStateOf(true) // on for a first visit
@@ -136,6 +137,7 @@ class Settings(private val st: Store) {
         accent = o.optInt("accent", -1)
         redlike = o.optBoolean("likered", true)
         likemiss = o.optBoolean("likemiss", false)
+        missswipe = o.optBoolean("missswipe", true)
         fakeload = o.optBoolean("fakeload", true)
         mode = o.optString("mode", "auto").let { if (it in listOf("auto", "light", "dark")) it else "auto" }
         reels = o.optBoolean("reels", true)
@@ -152,7 +154,7 @@ class Settings(private val st: Store) {
     fun save() {
         st.set(
             SK,
-            JSONObject().put("ordered", ordered).put("style", style).put("reveal", reveal).put("theme", theme).put("mode", mode).put("fakeload", fakeload).put("likered", redlike).put("likemiss", likemiss).put("accent", accent)
+            JSONObject().put("ordered", ordered).put("style", style).put("reveal", reveal).put("theme", theme).put("mode", mode).put("fakeload", fakeload).put("likered", redlike).put("likemiss", likemiss).put("missswipe", missswipe).put("accent", accent)
                 .put("reels", reels).put("source", source).put("nocom", nocom).put("tags", tags).put("volkeys", volkeys).put("exback", hidex).put("clozebtn", clozebtn).put("avatar", avatar).put("autoinstall", autoupdate).put("goff", JSONArray(goff.toList())).toString()
         )
     }

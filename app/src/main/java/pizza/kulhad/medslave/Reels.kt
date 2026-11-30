@@ -585,9 +585,10 @@ class Reels(private val rs: Rs) {
         }
     }
 
-    /** missed it (the Repost button): the card is requeued and scrolls up. ignored while one is already on its way */
+    /** missed it (the Repost button): the card is requeued and scrolls up (Swipe after answering wrong off: only marked). ignored while one is already on its way */
     fun miss() {
         if (rs.cur == null || rs.leaving || reposting) return
+        if (marked && !rs.set.missswipe) return // already marked, and the card stays
         reposting = true
         repostAt++
         rs.repost { reposting = false }

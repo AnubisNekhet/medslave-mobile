@@ -146,6 +146,12 @@ private fun SettingsBody(rs: Rs, names: Map<String, String>) {
                                 }
                             }
                         }
+                        Row2("Swipe after answering wrong", if (rs.set.likemiss) "Like swipes to the next card by itself" else "Repost swipes to the next card by itself") {
+                            Switch(rs.set.missswipe) {
+                                rs.set.missswipe = it
+                                rs.set.save()
+                            }
+                        }
                     }
                     Row2("Volume keys", "Down if you knew it, up if you didn’t") {
                         Switch(rs.set.volkeys) {
@@ -936,11 +942,12 @@ fun Tutorial(rs: Rs) {
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             val likemiss = rs.set.likemiss
+            val missswipe = rs.set.missswipe
             TutDemo(f, reel, likemiss)
             Txt((if (f) "Swipe the card up" else "Swipe the card left or right") + " to show the answer.", align = TextAlign.Center, bold = true)
             Txt(
                 if (reel) {
-                    "Then swipe up if you knew it, or tap ${if (likemiss) "Like" else "Repost"} if you didn’t. Swipe down to go back a card."
+                    "Then swipe up if you knew it, or tap ${if (likemiss) "Like" else "Repost"}${if (missswipe) "" else " and then swipe up"} if you didn’t. Swipe down to go back a card."
                 } else if (f) {
                     "Then swipe up if you knew it, down if you didn’t."
                 } else {
