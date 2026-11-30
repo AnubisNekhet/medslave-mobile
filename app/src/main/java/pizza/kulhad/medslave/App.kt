@@ -183,7 +183,7 @@ class Rs(val ctx: Context) {
     /* ---------------------------------------------------------------- Reels' swipe down: back a card, its verdict undone */
 
     /** a card's side as it was left, so it comes back that way (an answered MCQ keeps its pick and option order: mcq, from card.js) */
-    private class Kept(val o: Int, val stage: Int, val mcqOk: Boolean?) {
+    private class Kept(val o: Int, val stage: Int, val mcqOk: Boolean?, val marked: Boolean) {
         var mcq: String? = null
     }
 
@@ -192,7 +192,7 @@ class Rs(val ctx: Context) {
     private val past = ArrayList<Past>()
     private val kept = HashMap<Item, Kept>() // by identity (Item has no equals)
 
-    private fun keep() = Kept(cur!!.o, stage, mcqOk).also { k -> web.mcqState { k.mcq = it } }
+    private fun keep() = Kept(cur!!.o, stage, mcqOk, reels.marked).also { k -> web.mcqState { k.mcq = it } }
 
     /** the card on show is leaving with a verdict: a miss comes back later; Reels Mode remembers it all for a swipe down */
     private fun verdict(c: Cur, ok: Boolean) {
@@ -428,12 +428,15 @@ class Rs(val ctx: Context) {
         val m = set.rev
         val anim = m != "none" && !rm()
         if (anim) prepEnter(m, d)
+        web.forget() // a card drawn afresh (a missed one again) mustn't pick up its last pick or wiring
         web.show(c.json, o, stage, set.flip, k?.mcq) {
             if (cur === c) {
                 if (anim) runEnter(m, d) else scope.launch { pose() }
             }
         }
         reels.onCard()
+        /* gone back to a card missed with Repost or Like: the button is still on. not for an MCQ with a wrong pick, which shows that itself */
+        reels.marked = k?.marked == true && !(n.mcq && k.mcqOk == false)
         readAhead()
     }
 
@@ -483,7 +486,10 @@ class Rs(val ctx: Context) {
         /* an MCQ: the picked option decides (a wrong pick comes back later; swiping down or Repost still means missed). a swipe on the
            question reveals the answer like any card */
         val reelMcq = stage == 1 && c.n.mcq && set.reels // Reels Mode: an MCQ's verdict is already decided (the pick, or right without one)
-        val ok = if (reelMcq) {
+        val marked = set.reels && reels.marked // Repost or Like is on: missed, whatever else says
+        val ok = if (marked) {
+            false
+        } else if (reelMcq) {
             mcqOk ?: true
         } else if (stage == 1 && ok0 && c.n.mcq && mcqOk != null) {
             mcqOk!!
@@ -492,7 +498,7 @@ class Rs(val ctx: Context) {
         }
         if (stage == 1) {
             verdict(c, ok)
-            return if (set.flip) leave(if (ok || reelMcq) -1 else 1, ok) else next() // Reels Mode: an MCQ's answer always scrolls up
+            return if (set.flip) leave(if (ok || reelMcq || marked) -1 else 1, ok) else next() // Reels Mode: an MCQ's answer always scrolls up
         }
         if (!sw && !whole && web.seqLeft > web.seqN) {
             web.step()
@@ -621,6 +627,7 @@ class Rs(val ctx: Context) {
                     store.actBump()
                     heatTick++
                 }
+                reels.marked = true
                 verdict(c, false)
                 leave(-1, false)
             }

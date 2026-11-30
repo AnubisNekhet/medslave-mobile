@@ -447,6 +447,7 @@ class Reels(private val rs: Rs) {
     var likePop by mutableIntStateOf(0)
     var repostAt by mutableIntStateOf(0) // bumps when Repost fires (its animation)
     var reposting by mutableStateOf(false)
+    var marked by mutableStateOf(false) // this card is marked missed by Repost or Like (set per card by Rs.next and repost)
     var saved by mutableStateOf(false) // this card is in saved.cards (the Save button)
     var savePop by mutableIntStateOf(0) // bumps on every Save tap (its drop animation)
     private val colors = HashMap<String, Color>()
@@ -584,6 +585,14 @@ class Reels(private val rs: Rs) {
         reposting = true
         repostAt++
         rs.repost { reposting = false }
+    }
+
+    /** the button tapped again on a card gone back to: no longer missed, so swiping on counts it as known. false: it wasn't on */
+    fun unmark(): Boolean {
+        if (!marked || reposting || rs.leaving) return false
+        marked = false
+        liked = false
+        return true
     }
 
     /** Like as the missed-it button: the heart fills, then the same as miss() */

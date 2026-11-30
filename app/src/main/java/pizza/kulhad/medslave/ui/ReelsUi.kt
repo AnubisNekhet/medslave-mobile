@@ -190,9 +190,10 @@ fun ReelOverlay(rs: Rs) {
                         )
                     }
                 }
+                val liked = r.liked || rs.set.likemiss && r.marked
                 Act(onClick = {
                     if (rs.set.likemiss) {
-                        r.likeMiss()
+                        if (r.unmark()) unlikes++ else r.likeMiss()
                         return@Act
                     }
                     val v = !r.liked
@@ -210,9 +211,9 @@ fun ReelOverlay(rs: Rs) {
                                 }.border((2f * (1f - t)).dp, likeC(rs), CircleShape)
                             )
                         }
-                        Icon(Ic.HEART, 25.dp, if (r.liked) likeC(rs) else P.text, fill = r.liked, modifier = Modifier.scale(pop.value))
+                        Icon(Ic.HEART, 25.dp, if (liked) likeC(rs) else P.text, fill = liked, modifier = Modifier.scale(pop.value))
                     }
-                    ActLabel(kfmt(r.likes + if (r.liked) 1 else 0))
+                    ActLabel(kfmt(r.likes + if (liked) 1 else 0))
                 }
                 /* comments: a wiggle, then the sheet */
                 val wig = remember { Animatable(0f) }
@@ -268,15 +269,15 @@ fun ReelOverlay(rs: Rs) {
                     kotlinx.coroutines.delay(140)
                     x.animateTo(1f, tween(260, easing = CubicBezierEasing(.3f, 1.7f, .5f, 1f)))
                 }
-                LaunchedEffect(rs.cur) {
+                LaunchedEffect(rs.cur, r.marked) {
                     if (!r.reposting) {
                         turn.snapTo(0f)
-                        x.snapTo(0f)
+                        x.snapTo(if (r.marked) 1f else 0f)
                     }
                 }
-                val red = r.reposting
+                val red = r.reposting || r.marked
                 if (!rs.set.likemiss) {
-                    Act(onClick = { r.miss() }) {
+                    Act(onClick = { if (!r.unmark()) r.miss() }) {
                         Box(Modifier.size(25.dp), contentAlignment = Alignment.Center) {
                             Icon(Ic.REPOST, 25.dp, if (red) HEART else P.text, modifier = Modifier.rotate(if (red) turn.value else 0f))
                             if (red) Icon(Ic.CROSS, 25.dp, HEART, 2.6f, modifier = Modifier.scale(x.value))
