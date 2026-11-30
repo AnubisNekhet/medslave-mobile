@@ -548,9 +548,15 @@ class Reels(private val rs: Rs) {
                 icon = hd.second
                 color = colors.getOrPut(name) { pick(DCOL).second }
             }
-            set(pick())
-        } else if (!want && song != null) {
-            play()
+            set(c?.item?.song?.let(::playable) ?: pick())
+        } else {
+            val own = c?.item?.song
+            val s = if (own != null && own != song?.let(::key)) playable(own) else null // the feed played another meanwhile
+            if (s != null) {
+                set(s)
+            } else if (!want && song != null) {
+                play()
+            }
         }
     }
 
@@ -610,9 +616,13 @@ class Reels(private val rs: Rs) {
         val any = songs.filter { !it.dead && gOn(it) }
         return if (any.isNotEmpty()) pick(any) else pick(songs)
     }
+
+    /** a reel's recorded song, if it can still play: not dead or deleted, its genre or playlist on */
+    private fun playable(k: String) = songs.firstOrNull { !it.dead && gOn(it) && key(it) == k }
     private var setGen = 0
     private fun set(s: Song) {
         song = s
+        if (on()) rs.songPlaying(key(s))
         prepared = false
         val f = cached(s)
         want = true

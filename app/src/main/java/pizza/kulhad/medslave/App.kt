@@ -35,11 +35,13 @@ import org.json.JSONObject
 
 /** a pass's queue entry: a note (its ordinal picked when it comes up), or a missed card coming back (rq), or the card held over from a
  deck picked under a feed filter (pin: shown once at the start, not saved as the place) */
-class Item(val n: Note, val rq: Boolean, val o: Int = 0, val pin: Boolean = false)
+class Item(val n: Note, val rq: Boolean, val o: Int = 0, val pin: Boolean = false) {
+    var song: String? = null // the song its reel played (Reels.key), played again when it's come back to
+}
 class Session(val notes: List<Note>, val name: String, val key: String, val q: MutableList<Item>, var i: Int, var ri: Int, var first: Int?) {
     var wr = 0
 }
-class Cur(val n: Note, val o: Int, val again: Boolean, val json: String)
+class Cur(val item: Item, val n: Note, val o: Int, val again: Boolean, val json: String)
 class Fin(val name: String, val count: Int, val wr: Int, val filtered: Int = 0) // filtered: cards the feed filter skipped (Feed filter in reels)
 class Dlg(val text: String, val ok: String = "OK", val cancel: Boolean = false, val danger: Boolean = false, val onOk: () -> Unit = {})
 
@@ -162,6 +164,14 @@ class Rs(val ctx: Context) {
         val c = cur ?: return
         store.mapSet(LK, s.key, JSONObject().put("n", c.n.id).put("o", c.o))
     }
+
+    /** the card on show got a song: kept on its queue entry, and with the saved place so resuming there plays it again */
+    fun songPlaying(k: String) {
+        val s = S ?: return
+        val c = cur ?: return
+        c.item.song = k
+        if (!c.item.rq && !c.item.pin) store.mapSet(LK, s.key, JSONObject().put("n", c.n.id).put("o", c.o).put("s", k))
+    }
     private fun saveAgain() {
         val s = S ?: return
         val l = JSONArray()
@@ -262,7 +272,7 @@ class Rs(val ctx: Context) {
     }
 
     /** a deck picked under a feed filter, left for another view: the card that was up, shown first when Reels opens the filter's set */
-    private var held: Pair<Note, Int>? = null
+    private var held: Item? = null
 
     /** the home bar's Reels: with a feed filter on, every deck's cards the filter lets through (starting with a held card); otherwise the
      last deck reviewed */
@@ -353,7 +363,7 @@ class Rs(val ctx: Context) {
         if (!ahead.containsKey(n)) pre.execute { if (S === s) ahead.putIfAbsent(n, DeckStore.noteJson(ctx, n)) }
     }
     private var fsk = 0 // cards the filter skipped this session (the end card says so)
-    fun begin(notes: List<Note>, name: String, key: String, resume: Boolean = true, pin: Pair<Note, Int>? = null) {
+    fun begin(notes: List<Note>, name: String, key: String, resume: Boolean = true, pin: Item? = null) {
         rf = feed.reelsFilter()?.takeIf { f -> notes.any(f) }
         rfName = rf?.let { feed.activeName() }
         fsk = 0
@@ -370,6 +380,10 @@ class Rs(val ctx: Context) {
         val s = Session(notes, name, key, p.q.map { Item(it, false) }.toMutableList(), p.start - 1, p.start, p.first)
         S = s
         if (resume) {
+            /* the saved card again: its song too (read before next() writes the place afresh) */
+            s.q.getOrNull(p.start)?.takeIf { sv != null && it.n.id == sv.first && p.first == sv.second }?.let { x ->
+                x.song = store.obj(LK).optJSONObject(key)?.optString("s")?.ifEmpty { null }
+            }
             val ag = store.obj(AGK).optJSONArray(key)
             if (ag != null && ag.length() > 0) {
                 val by = notes.associateBy { it.id }
@@ -383,7 +397,7 @@ class Rs(val ctx: Context) {
         } else {
             store.mapSet(AGK, key, null)
         }
-        if (pin != null) s.q.add(minOf(s.q.size, p.start), Item(pin.first, false, pin.second, pin = true))
+        if (pin != null) s.q.add(minOf(s.q.size, p.start), pin)
         fin = null
         progressOpen = false
         next()
@@ -410,7 +424,7 @@ class Rs(val ctx: Context) {
             break
         }
         val n = it.n
-        val c = Cur(n, o, it.rq, jsonOf(n))
+        val c = Cur(it, n, o, it.rq, jsonOf(n))
         cur = c
         val k = kept.remove(it) // a card gone back to, or one gone back from: the side it was left on
         stage = k?.stage ?: 0
@@ -460,7 +474,7 @@ class Rs(val ctx: Context) {
         /* leaving a deck picked under a feed filter: hold its card for when Reels opens the filter's set (that set resumes on its own) */
         val s = S
         val c = cur
-        if (study && s != null && c != null && s.key != deck.all.ps && feed.reelsFilter() != null) held = c.n to c.o
+        if (study && s != null && c != null && s.key != deck.all.ps && feed.reelsFilter() != null) held = Item(c.n, false, c.o, pin = true).also { it.song = c.item.song }
         study = false
         reels.sheet = null
         reels.onCard()
