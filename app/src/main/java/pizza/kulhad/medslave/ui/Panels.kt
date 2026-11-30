@@ -69,7 +69,7 @@ import pizza.kulhad.medslave.THEMES
 /* ---------------------------------------------------------------- settings (#sp): a menu of Appearance, Reviewing, Data */
 @Composable
 fun SettingsPanel(rs: Rs) {
-    val names = mapOf("ap" to "Appearance", "rv" to "Reviewing", "fd" to "Feed", "hd" to "Hidden cards", "hs" to "Hidden subjects", "ff" to "Feed filters", "dk" to "Decks", "up" to "Updates", "pg" to "Progress")
+    val names = mapOf("ap" to "Appearance", "rv" to "Reviewing", "fd" to "Feed", "mp" to "Music Playlist", "hd" to "Hidden cards", "hs" to "Hidden subjects", "ff" to "Feed filters", "dk" to "Decks", "up" to "Updates", "pg" to "Progress")
     androidx.activity.compose.BackHandler(rs.settingsSec != null) { rs.settingsSec = upOf(rs.settingsSec) }
     Popup({ SettingsTitle(rs, names) }, { rs.settingsOpen = false }) { SettingsBody(rs, names) }
 }
@@ -99,7 +99,14 @@ private fun SettingsBody(rs: Rs, names: Map<String, String>) {
             }.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
             when (sec) {
-                null -> listOf("ap" to Ic.PALETTE, "rv" to Ic.CARDS, "fd" to Ic.HOME, "dk" to Ic.DB, "up" to Ic.UPDATE, "pg" to Ic.HISTORY).forEachIndexed { i, (k, ic) -> SecRow(rs, names, i, k, ic) }
+                null -> listOf("ap" to Ic.PALETTE, "rv" to Ic.CARDS, "fd" to Ic.HOME, "mp" to Ic.NOTE, "dk" to Ic.DB, "up" to Ic.UPDATE, "pg" to Ic.HISTORY).forEachIndexed { i, (k, ic) ->
+                    /* Music Playlist isn't a section: it opens the music sheet over Settings. music is Reels Mode's, so only there */
+                    if (k != "mp") {
+                        SecRow(rs, names, i, k, ic)
+                    } else if (rs.set.reels) {
+                        SecRow(rs, names, i, k, ic) { rs.reels.open("music") }
+                    }
+                }
                 "fd" -> {
                     rs.feed.hiddenTick // the counts follow the lists
                     SecRow(rs, names, 0, "ff", Ic.FILTER, rs.feed.filters.size)
@@ -109,19 +116,7 @@ private fun SettingsBody(rs: Rs, names: Map<String, String>) {
                 "ap" -> Appearance(rs)
                 "rv" -> {
                     Row2("Ordered mode") { Switch(rs.set.ordered) { rs.setOrdered(it) } }
-                    /* what cards show: re-drawn at once, and the feed follows */
-                    val opts = {
-                        rs.set.save()
-                        rs.web.opts(rs.set.source, rs.set.tags)
-                        rs.feed.opts()
-                        rs.cur?.let { c -> rs.web.show(c.json, c.o, rs.stage, rs.set.flip) }
-                    }
-                    Row2("Show source") {
-                        Switch(rs.set.source) {
-                            rs.set.source = it
-                            opts()
-                        }
-                    }
+                    val opts = { cardOpts(rs) }
                     if (rs.deck.hasMcq) {
                         Row2("Hide explanation", if (rs.set.flip) "On the back of the answer: swipe sideways to turn it over" else "On the back of the answer: swipe up or down to turn it over") {
                             Switch(rs.set.hidex) {
@@ -141,17 +136,14 @@ private fun SettingsBody(rs: Rs, names: Map<String, String>) {
                             }
                         }
                     }
-                    Row2("Show tags", "At the bottom of each card") {
-                        Switch(rs.set.tags) {
-                            rs.set.tags = it
-                            opts()
-                        }
-                    }
                     if (rs.set.reels) {
-                        Row2("Red likes", "Likes in Instagram red instead of the accent") {
-                            Switch(rs.set.redlike) {
-                                rs.set.redlike = it
-                                rs.set.save()
+                        Row2("Missed it button", if (rs.set.likemiss) "In reels, Like marks a card as missed. Repost is hidden" else "In reels, Repost marks a card as missed")
+                        Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                            listOf(false to "Repost", true to "Like").forEach { (v, l) ->
+                                Btn(l, Modifier.weight(1f), p = rs.set.likemiss == v, h = 37.dp, size = 14.4.sp) {
+                                    rs.set.likemiss = v
+                                    rs.set.save()
+                                }
                             }
                         }
                     }
@@ -186,6 +178,14 @@ private fun SettingsBody(rs: Rs, names: Map<String, String>) {
     }
 }
 
+/** a change to what cards show: saved, re-drawn at once, and the feed follows */
+private fun cardOpts(rs: Rs) {
+    rs.set.save()
+    rs.web.opts(rs.set.source, rs.set.tags)
+    rs.feed.opts()
+    rs.cur?.let { c -> rs.web.show(c.json, c.o, rs.stage, rs.set.flip) }
+}
+
 /** Settings › Updates: auto updates (on by default) and a check for a newer release now */
 @Composable
 private fun UpdatesSec(rs: Rs) {
@@ -203,9 +203,9 @@ private fun UpdatesSec(rs: Rs) {
 
 /** a row of the settings menu (or of Feed) that opens section k; n: a count shown before the chevron */
 @Composable
-private fun SecRow(rs: Rs, names: Map<String, String>, i: Int, k: String, ic: String, n: Int = -1) {
+private fun SecRow(rs: Rs, names: Map<String, String>, i: Int, k: String, ic: String, n: Int = -1, go: () -> Unit = { rs.settingsSec = k }) {
     Row(
-        Modifier.fillMaxWidth().then(if (i > 0) Modifier.dashedBottom(P.divider, top = true) else Modifier).press(shape = RoundedCornerShape(10.dp)) { rs.settingsSec = k }
+        Modifier.fillMaxWidth().then(if (i > 0) Modifier.dashedBottom(P.divider, top = true) else Modifier).press(shape = RoundedCornerShape(10.dp), onClick = go)
             .padding(horizontal = 3.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)
@@ -536,6 +536,26 @@ private fun Appearance(rs: Rs) {
                     rs.set.avatar = k
                     rs.set.save()
                 }) { AvatarDemo(k == "waves") }
+            }
+        }
+    }
+    Row2("Show source") {
+        Switch(rs.set.source) {
+            rs.set.source = it
+            cardOpts(rs)
+        }
+    }
+    Row2("Show tags", "At the bottom of each card") {
+        Switch(rs.set.tags) {
+            rs.set.tags = it
+            cardOpts(rs)
+        }
+    }
+    if (rs.set.reels) {
+        Row2("Red likes", "Likes in Instagram red instead of the accent") {
+            Switch(rs.set.redlike) {
+                rs.set.redlike = it
+                rs.set.save()
             }
         }
     }
@@ -915,11 +935,12 @@ fun Tutorial(rs: Rs) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            TutDemo(f, reel)
+            val likemiss = rs.set.likemiss
+            TutDemo(f, reel, likemiss)
             Txt((if (f) "Swipe the card up" else "Swipe the card left or right") + " to show the answer.", align = TextAlign.Center, bold = true)
             Txt(
                 if (reel) {
-                    "Then swipe up if you knew it, or tap Repost if you didn’t. Swipe down to go back a card."
+                    "Then swipe up if you knew it, or tap ${if (likemiss) "Like" else "Repost"} if you didn’t. Swipe down to go back a card."
                 } else if (f) {
                     "Then swipe up if you knew it, down if you didn’t."
                 } else {
@@ -945,7 +966,7 @@ private fun seg(t: Float, vararg k: Pair<Float, Float>): Float { // piecewise-li
 }
 
 @Composable
-private fun TutDemo(f: Boolean, reel: Boolean) {
+private fun TutDemo(f: Boolean, reel: Boolean, likemiss: Boolean) {
     val t by rememberInfiniteTransition(label = "tut").animateFloat(0f, 1f, infiniteRepeatable(tween(5600, easing = LinearEasing)), label = "tut")
     Box(Modifier.fillMaxWidth().height(136.dp), contentAlignment = Alignment.Center) {
         val ink = P.text
@@ -996,11 +1017,15 @@ private fun TutDemo(f: Boolean, reel: Boolean) {
                 ink
             )
             if (reel) {
-                /* Repost being pressed while the answer rests */
+                /* the missed-it button (Repost or Like) being pressed while the answer rests */
                 val press = seg(t, 0f to 0f, .34f to 0f, .38f to 1f, .42f to 1f, .46f to 0f, 1f to 0f)
                 Column(Modifier.graphicsLayer { translationX = 82 * density }, horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Ic.REPOST, 29.dp, if (press > .5f) HEART else ink, modifier = Modifier.graphicsLayer { rotationZ = press * 180f })
-                    Txt("Repost", size = 10.sp, bold = true)
+                    if (likemiss) {
+                        Icon(Ic.HEART, 29.dp, if (press > .5f) HEART else ink, fill = press > .5f)
+                    } else {
+                        Icon(Ic.REPOST, 29.dp, if (press > .5f) HEART else ink, modifier = Modifier.graphicsLayer { rotationZ = press * 180f })
+                    }
+                    Txt(if (likemiss) "Like" else "Repost", size = 10.sp, bold = true)
                 }
             }
         }

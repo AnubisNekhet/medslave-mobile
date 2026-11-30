@@ -571,7 +571,26 @@ class Reels(private val rs: Rs) {
     }
     fun burst(x: Float, y: Float) {
         bursts.add(Burst(x, y, (Math.random() * 30 - 15).toFloat(), System.nanoTime()))
-        if (!liked) like(true)
+        if (rs.set.likemiss) {
+            likeMiss()
+        } else if (!liked) {
+            like(true)
+        }
+    }
+
+    /** missed it (the Repost button): the card is requeued and scrolls up. ignored while one is already on its way */
+    fun miss() {
+        if (rs.cur == null || rs.leaving || reposting) return
+        reposting = true
+        repostAt++
+        rs.repost { reposting = false }
+    }
+
+    /** Like as the missed-it button: the heart fills, then the same as miss() */
+    fun likeMiss() {
+        if (rs.cur == null || rs.leaving || reposting) return
+        like(true)
+        miss()
     }
 
     /* ---- music */

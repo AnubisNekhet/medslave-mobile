@@ -107,7 +107,7 @@ private const val RUBBER = 110f
 
 /* Tinder: a sideways drag moves the card (the answer side tints green/red), released far or fast enough it flies off.
    Flip: a swipe up reveals / means knew it (once the card's end is in view), down means missed it (from the card's top).
-   Reels: down goes back a card instead (missed it is Repost). A double tap likes the card. The WebView keeps scrolling and taps; a Tinder drag takes the touch from it. */
+   Reels: down goes back a card instead (missed it is Repost, or Like if set so). A double tap likes the card. The WebView keeps scrolling and taps; a Tinder drag takes the touch from it. */
 private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.cardGestures(rs: Rs, d: Float, taps: Taps) = awaitEachGesture {
     val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
     if (rs.cur == null) return@awaitEachGesture
@@ -306,7 +306,7 @@ private fun hint(rs: Rs): String {
     return if (rs.stage == 1) {
         (
             if (rs.set.reels) {
-                "↑ knew it · Repost: again · ↓ back"
+                "↑ knew it · ${if (rs.set.likemiss) "Like" else "Repost"}: again · ↓ back"
             } else if (f) {
                 "↑ knew it · ↓ again"
             } else {

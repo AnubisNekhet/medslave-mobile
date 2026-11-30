@@ -191,7 +191,7 @@ private fun ColumnScope.DeckPages(rs: Rs, w: Dp) {
     /* every page as tall as the tallest (all are composed and measured, up to the room left), so nothing moves while swiping */
     var tall by remember(parts) { mutableIntStateOf(0) }
     val dn = LocalDensity.current
-    androidx.compose.foundation.pager.HorizontalPager(st, Modifier.width(w).weight(1f, fill = false).then(if (parts.size > 1) Modifier.tourTarget(rs, "menu.pager") else Modifier), pageSpacing = 16.dp, verticalAlignment = Alignment.Top, beyondViewportPageCount = parts.size) { i ->
+    androidx.compose.foundation.pager.HorizontalPager(st, Modifier.width(w).weight(1f, fill = false).then(if (parts.size > 1) Modifier.tourTarget(rs, "menu.pager") else Modifier), pageSpacing = 16.dp, verticalAlignment = Alignment.Top, beyondViewportPageCount = parts.size, userScrollEnabled = parts.size > 1) { i ->
         val t = parts[i].tree
         Column(Modifier.fillMaxWidth().onSizeChanged { if (it.height > tall) tall = it.height }.heightIn(min = with(dn) { tall.toDp() }).verticalScroll(rememberScrollState())) {
             t.subjects.forEachIndexed { k, s ->

@@ -191,6 +191,10 @@ fun ReelOverlay(rs: Rs) {
                     }
                 }
                 Act(onClick = {
+                    if (rs.set.likemiss) {
+                        r.likeMiss()
+                        return@Act
+                    }
                     val v = !r.liked
                     r.like(v)
                     if (!v) unlikes++
@@ -271,16 +275,12 @@ fun ReelOverlay(rs: Rs) {
                     }
                 }
                 val red = r.reposting
-                Act(onClick = {
-                    if (rs.cur != null && !rs.leaving && !r.reposting) {
-                        r.reposting = true
-                        r.repostAt++
-                        rs.repost { r.reposting = false }
-                    }
-                }) {
-                    Box(Modifier.size(25.dp), contentAlignment = Alignment.Center) {
-                        Icon(Ic.REPOST, 25.dp, if (red) HEART else P.text, modifier = Modifier.rotate(if (red) turn.value else 0f))
-                        if (red) Icon(Ic.CROSS, 25.dp, HEART, 2.6f, modifier = Modifier.scale(x.value))
+                if (!rs.set.likemiss) {
+                    Act(onClick = { r.miss() }) {
+                        Box(Modifier.size(25.dp), contentAlignment = Alignment.Center) {
+                            Icon(Ic.REPOST, 25.dp, if (red) HEART else P.text, modifier = Modifier.rotate(if (red) turn.value else 0f))
+                            if (red) Icon(Ic.CROSS, 25.dp, HEART, 2.6f, modifier = Modifier.scale(x.value))
+                        }
                     }
                 }
                 /* share: the plane flies off top right and comes back in from bottom left, then the sheet */
@@ -889,7 +889,7 @@ private fun QrPopup(rs: Rs) {
     }
 }
 
-/** a like's colour: the accent, or Instagram red (Settings › Reviewing › Red likes) */
+/** a like's colour: the accent, or Instagram red (Settings › Appearance › Red likes) */
 @Composable fun likeC(rs: Rs) = if (rs.set.redlike) HEART else P.hi
 
 /** the logo spinning, the loading mark: two quick turns (eased in and out), then a moment upright, and again */
