@@ -192,14 +192,14 @@ class Rs(val ctx: Context) {
     private val past = ArrayList<Past>()
     private val kept = HashMap<Item, Kept>() // by identity (Item has no equals)
 
-    private fun keep() = Kept(cur!!.o, stage, mcqOk, reels.marked).also { k -> web.mcqState { k.mcq = it } }
+    private fun keep(side: Int = stage) = Kept(cur!!.o, side, mcqOk, reels.marked).also { k -> web.mcqState { k.mcq = it } }
 
     /** the card on show is leaving with a verdict: a miss comes back later; Reels Mode remembers it all for a swipe down */
     private fun verdict(c: Cur, ok: Boolean) {
         val s = S ?: return
         val rq = if (ok) null else requeue(c)
         if (!ok) s.wr++
-        if (set.reels) past.add(Past(s.i, s.ri, fsk, store.obj(LK).opt(s.key), keep(), rq))
+        if (set.reels) past.add(Past(s.i, s.ri, fsk, store.obj(LK).opt(s.key), keep(1), rq)) // gone back to, it's answer side up, even if reposted from the question
     }
 
     /** there's a card to go back to (one hidden since it was reviewed is passed over) */
@@ -221,10 +221,6 @@ class Rs(val ctx: Context) {
             if (i >= 0) {
                 s.q.removeAt(i)
                 s.wr--
-            }
-            if (p.kept.stage == 0) { // reposted from the question: revealing it again counts it again
-                store.actBump(-1)
-                heatTick++
             }
             kept[s.q[p.i]] = p.kept
             s.i = p.i - 1
