@@ -186,7 +186,7 @@ private fun cardOpts(rs: Rs) {
     rs.cur?.let { c -> rs.web.show(c.json, c.o, rs.stage, rs.set.flip) }
 }
 
-/** Settings › Updates: auto updates (on by default) and a check for a newer release now */
+/** Settings › Updates: auto updates (off by default) and a check for a newer release now */
 @Composable
 private fun UpdatesSec(rs: Rs) {
     val u = rs.updater
@@ -1182,7 +1182,7 @@ fun UpdateBox(rs: Rs) {
     val o = u.offer ?: return
     val busy = u.progress >= 0f
     val shown by androidx.compose.animation.core.animateFloatAsState(u.progress.coerceAtLeast(0f), tween(200), label = "upd")
-    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .55f)).clickable(remember { MutableInteractionSource() }, null) { u.later() }.padding(24.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .55f)).clickable(remember { MutableInteractionSource() }, null) { if (!busy) u.later() }.padding(24.dp), contentAlignment = Alignment.Center) {
         Column(
             Modifier.widthIn(max = 380.dp).fillMaxWidth().shadow(20.dp, RoundedCornerShape(8.dp)).border(1.dp, P.border, RoundedCornerShape(8.dp)).clip(RoundedCornerShape(8.dp))
                 .background(P.card).clickable(remember { MutableInteractionSource() }, null) {}.padding(18.dp),
@@ -1201,7 +1201,7 @@ fun UpdateBox(rs: Rs) {
                 Txt(u.status, size = 13.6.sp, color = P.faint)
             }
             Row(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Btn("Later", enabled = !busy, h = 37.dp, size = 15.sp, pad = 16.dp) { u.later() }
+                Btn("Later", enabled = u.progress < 1f, h = 37.dp, size = 15.sp, pad = 16.dp) { u.later() }
                 Btn("Update", p = true, enabled = !busy, h = 37.dp, size = 15.sp, pad = 16.dp) { u.update() }
             }
         }

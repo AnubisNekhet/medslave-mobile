@@ -124,8 +124,15 @@ class Updater(private val rs: Rs) {
         return Offer(tag.trimStart('v'), a.getString("browser_download_url"), a.optLong("size"))
     }
 
+    @Volatile private var job = 0 // the download that counts; Later moves it on, and an older one stops and deletes its file
+
+    /** closes the popup; mid-download, that cancels it. not once the APK is on its way to the installer */
     fun later() {
-        if (progress < 0f) offer = null
+        if (progress >= 1f) return
+        job++
+        progress = -1f
+        status = ""
+        offer = null
     }
 
     /** downloads the APK (with progress), then installs it */
@@ -140,8 +147,9 @@ class Updater(private val rs: Rs) {
         }
         progress = 0f
         status = "Downloading…"
+        val mine = ++job
         thread {
-            val f = File(dir.apply { mkdirs() }, "medslave-Universal.apk")
+            val f = File(dir.apply { mkdirs() }, "medslave-$mine.apk") // its own file: a cancelled download may still be winding down
             val ok = runCatching {
                 val c = URL(o.url).openConnection() as HttpURLConnection
                 c.connectTimeout = 10000
@@ -153,7 +161,7 @@ class Updater(private val rs: Rs) {
                         val buf = ByteArray(64 * 1024)
                         var got = 0L
                         var last = 0L
-                        while (true) {
+                        while (job == mine) {
                             val n = i.read(buf)
                             if (n < 0) break
                             out.write(buf, 0, n)
@@ -162,16 +170,21 @@ class Updater(private val rs: Rs) {
                             if (total > 0 && now - last > 50) {
                                 last = now
                                 val p = got.toFloat() / total
-                                h.post { progress = p }
+                                h.post { if (job == mine) progress = p }
                             }
                         }
                     }
                 }
                 f.length() > 100_000
             }.getOrDefault(false)
+            if (job != mine) {
+                f.delete()
+                return@thread
+            }
             if (!ok) {
                 f.delete()
                 h.post {
+                    if (job != mine) return@post
                     progress = -1f
                     status = "The download didn't finish. Try again"
                 }

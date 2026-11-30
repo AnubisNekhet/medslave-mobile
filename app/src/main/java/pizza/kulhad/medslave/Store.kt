@@ -122,7 +122,7 @@ class Settings(private val st: Store) {
     var volkeys by mutableStateOf(false) // the volume keys answer cards (Settings › Reviewing)
     var clozebtn by mutableStateOf(false) // sequential clozes step by a button, not a tap on the cloze (Settings › Reviewing)
     var avatar by mutableStateOf("waves") // Reels Mode's account avatars: waves | solid (Settings › Appearance › Profile style)
-    var autoupdate by mutableStateOf(true) // a newer release downloads and installs by itself (Settings › Updates)
+    var autoupdate by mutableStateOf(false) // a newer release downloads and installs by itself, off by default (Settings › Updates; stored as autoinstall)
 
     init {
         load()
@@ -146,14 +146,14 @@ class Settings(private val st: Store) {
         hidex = o.optBoolean("exback", true)
         clozebtn = o.optBoolean("clozebtn", false)
         avatar = o.optString("avatar", "waves").let { if (it == "solid") it else "waves" }
-        autoupdate = o.optBoolean("autoupdate", true)
+        autoupdate = o.optBoolean("autoinstall", false) // not "autoupdate": every save wrote that one, with the old default (on)
         goff = o.optJSONArray("goff")?.let { a -> (0 until a.length()).map { a.optString(it) }.toSet() } ?: emptySet()
     }
     fun save() {
         st.set(
             SK,
             JSONObject().put("ordered", ordered).put("style", style).put("reveal", reveal).put("theme", theme).put("mode", mode).put("fakeload", fakeload).put("likered", redlike).put("likemiss", likemiss).put("accent", accent)
-                .put("reels", reels).put("source", source).put("nocom", nocom).put("tags", tags).put("volkeys", volkeys).put("exback", hidex).put("clozebtn", clozebtn).put("avatar", avatar).put("autoupdate", autoupdate).put("goff", JSONArray(goff.toList())).toString()
+                .put("reels", reels).put("source", source).put("nocom", nocom).put("tags", tags).put("volkeys", volkeys).put("exback", hidex).put("clozebtn", clozebtn).put("avatar", avatar).put("autoinstall", autoupdate).put("goff", JSONArray(goff.toList())).toString()
         )
     }
 
