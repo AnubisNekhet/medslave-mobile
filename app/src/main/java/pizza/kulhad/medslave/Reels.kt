@@ -662,7 +662,9 @@ class Reels(private val rs: Rs) {
             /* the standby player already has this song: it becomes the one playing (started now if it's ready, otherwise when it is) */
             val p = nx
             if (p != null && nxSong === s) {
-                val old = mp
+                /* the old one goes first: the phone has one offload (DSP) output, and a song started while the old one still holds it
+                   falls back to the software path, with Samsung's effects on it (it sounded quieter a second in) */
+                runCatching { mp.release() }
                 mp = p
                 nx = null
                 nxSong = null
@@ -671,7 +673,6 @@ class Reels(private val rs: Rs) {
                     prepared = true
                     begin(p)
                 }
-                runCatching { old.release() }
                 return@au
             }
             try {
