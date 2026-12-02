@@ -495,29 +495,57 @@ class Reels(private val rs: Rs) {
     private fun focus() {
         if (!muted) runCatching { am.requestAudioFocus(focusReq) }
     }
-    private val mp = MediaPlayer().apply {
-        setAudioAttributes(android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA).setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC).build())
+
+    /* two players, both made (and so calling back) on the audio thread: mp plays; nx holds the next reel's song, prepared and paused, so
+       swiping on starts it at once instead of loading and decoding a file first (armNext, set) */
+    private lateinit var mp: MediaPlayer
+    private var nx: MediaPlayer? = null
+    private var nxSong: Song? = null
+    private var nxReady = false
+    private fun newPlayer() = MediaPlayer().apply {
         setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
         isLooping = true
         setOnPreparedListener {
-            prepared = true
-            isLooping = true
-            if (want && !paused) {
-                val v = if (muted) 0f else 1f
-                it.setVolume(v, v)
-                h.post { focus() }
-                it.start()
+            if (it === mp) {
+                prepared = true
+                begin(it)
+            } else if (it === nx) {
+                nxReady = true
             }
         }
-        setOnErrorListener { _, _, _ ->
-            prepared = false
-            h.post { onError() }
+        setOnErrorListener { p, _, _ ->
+            if (p === mp) {
+                prepared = false
+                h.post { onError() }
+            } else if (p === nx) {
+                dropNext()
+            }
             true
         }
     }
 
+    /** a prepared current player starts if a song is wanted (audio thread) */
+    private fun begin(p: MediaPlayer) {
+        p.isLooping = true
+        if (want && !paused) {
+            val v = if (muted) 0f else 1f
+            p.setVolume(v, v)
+            h.post { focus() }
+            p.start()
+        }
+    }
+
+    /** audio thread: the standby player goes */
+    private fun dropNext() {
+        nx?.let { runCatching { it.release() } }
+        nx = null
+        nxSong = null
+        nxReady = false
+    }
+
     init {
         loadLists()
+        au { mp = newPlayer() }
     }
     fun on() = rs.set.reels && rs.cur != null && rs.study
 
@@ -548,7 +576,8 @@ class Reels(private val rs: Rs) {
                 icon = hd.second
                 color = colors.getOrPut(name) { pick(DCOL).second }
             }
-            set(c?.item?.song?.let(::playable) ?: pick())
+            set(c?.item?.song?.let(::playable) ?: nextSong())
+            armNext()
         } else {
             val own = c?.item?.song
             val s = if (own != null && own != song?.let(::key)) playable(own) else null // the feed played another meanwhile
@@ -630,6 +659,21 @@ class Reels(private val rs: Rs) {
         val g = ++setGen
         fun start(src: String) = au {
             if (g != setGen) return@au
+            /* the standby player already has this song: it becomes the one playing (started now if it's ready, otherwise when it is) */
+            val p = nx
+            if (p != null && nxSong === s) {
+                val old = mp
+                mp = p
+                nx = null
+                nxSong = null
+                if (nxReady) {
+                    nxReady = false
+                    prepared = true
+                    begin(p)
+                }
+                runCatching { old.release() }
+                return@au
+            }
             try {
                 mp.reset()
                 mp.setDataSource(src)
@@ -666,6 +710,41 @@ class Reels(private val rs: Rs) {
         }, 1200)
     }
 
+    /* ---- the next reel's song, picked while this reel is up: downloaded, then prepared in the standby player, so a swipe needn't wait on
+       either. a card gone back to plays its own recorded song instead, and the upcoming one waits for the next new reel */
+    private var upcoming: Song? = null
+    private var armGen = 0
+    private fun okNext(s: Song?) = s != null && s !== song && !s.dead && gOn(s) && songs.any { it === s }
+    private fun nextSong(): Song = upcoming?.takeIf(::okNext) ?: pick()
+    private fun armNext() {
+        val g = ++armGen
+        h.postDelayed({
+            if (g != armGen || !on()) return@postDelayed
+            val s = nextSong()
+            if (upcoming === s) return@postDelayed // already armed (or arming)
+            upcoming = s
+            val f = cached(s)
+            fun prep(src: String) = au {
+                if (upcoming !== s || nxSong === s) return@au
+                dropNext()
+                try {
+                    val p = newPlayer()
+                    nx = p
+                    nxSong = s
+                    p.setDataSource(src)
+                    p.prepareAsync()
+                } catch (e: Exception) {
+                    dropNext()
+                }
+            }
+            if (f.exists()) {
+                prep(f.path)
+            } else {
+                fetch(s) { ok -> h.post { if (upcoming === s && ok && f.exists()) prep(f.path) } }
+            }
+        }, 400) // after the current song has had its start
+    }
+
     /** the feed's and stories' song: keeps playing if it's already the one */
     fun playSong(s: Song) {
         if (song === s && want) return play()
@@ -678,13 +757,20 @@ class Reels(private val rs: Rs) {
        (oldest first); and an import that didn't finish leaves nothing behind */
     private val songDir by lazy { java.io.File(rs.ctx.cacheDir, "songs").apply { mkdirs() } }
     private fun cached(s: Song) = java.io.File(songDir, Integer.toHexString(s.url.hashCode()) + "-" + Integer.toHexString((s.title + s.artist).hashCode()) + ".m4a")
-    private val fetching = HashSet<String>()
+    private val fetching = HashMap<String, MutableList<(Boolean) -> Unit>>()
 
-    /** saves a preview to the cache; done(true) once it's there (not called when it's already downloading: set() then streams after 1.2 s) */
+    /** saves a preview to the cache; done(true) once it's there. a song already downloading (the next reel's, say) just adds done to it */
     private fun fetch(s: Song, done: ((Boolean) -> Unit)? = null) {
         val f = cached(s)
         val url = s.url
-        synchronized(fetching) { if (!fetching.add(url)) return }
+        synchronized(fetching) {
+            val w = fetching[url]
+            if (w != null) {
+                done?.let { w.add(it) }
+                return
+            }
+            fetching[url] = mutableListOf<(Boolean) -> Unit>().apply { done?.let { add(it) } }
+        }
         thread {
             val ok = runCatching {
                 val tmp = java.io.File(songDir, f.name + ".part")
@@ -699,8 +785,8 @@ class Reels(private val rs: Rs) {
                     false
                 }
             }.getOrDefault(false)
-            synchronized(fetching) { fetching.remove(url) }
-            done?.invoke(ok)
+            val w = synchronized(fetching) { fetching.remove(url) }
+            w?.forEach { it(ok) }
         }
     }
     fun prune() = thread {
@@ -877,7 +963,10 @@ class Reels(private val rs: Rs) {
     }
 
     fun release() {
-        au { mp.release() }
+        au {
+            mp.release()
+            dropNext()
+        }
         audio.quitSafely()
     }
 
