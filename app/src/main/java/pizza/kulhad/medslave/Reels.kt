@@ -430,7 +430,10 @@ class Reels(private val rs: Rs) {
     val qrUrl by lazy { j.getString("qrUrl") } // the share sheet's QR Code contact: the latest release's medslave-Universal.apk (qrPath is drawn from it, 4-module border)
     val qrPath by lazy { j.getString("qrPath") }
     val qrSize by lazy { j.getInt("qrSize") }
-    val share by lazy { j.getJSONArray("share").let { a -> List(a.length()) { a.getJSONArray(it).let { s -> Triple(s.getString(0), s.getString(1), s.getString(2)) } } } }
+
+    /* the share sheet's contacts. act: "" only says Sent, "qr" shows the QR code, "app" / "web" share a link through Android */
+    class Contact(val name: String, val handle: String, val icon: String, val act: String)
+    val share by lazy { j.getJSONArray("share").let { a -> List(a.length()) { a.getJSONArray(it).let { s -> Contact(s.getString(0), s.getString(1), s.getString(2), s.getString(3)) } } } }
 
     private val h = Handler(Looper.getMainLooper())
     private fun rnd(a: Int, b: Int) = a + (Math.random() * (b - a + 1)).toInt()

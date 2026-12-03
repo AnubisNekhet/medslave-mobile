@@ -619,12 +619,16 @@ fun Field(v: String, on: (String) -> Unit, hint: String, modifier: Modifier = Mo
 @Composable
 private fun ShareSheet(rs: Rs) {
     val r = rs.reels
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     var q by remember { mutableStateOf("") }
     val sent = remember { mutableStateMapOf<String, Boolean>() }
     val cols = remember { r.share.map { DCOL.random().second } }
     Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp)) {
         Field(q, { q = it }, "Search", Modifier.fillMaxWidth().padding(top = 5.dp, bottom = 10.dp))
-        r.share.forEachIndexed { i, (n, h, ic) ->
+        r.share.forEachIndexed { i, c ->
+            val n = c.name
+            val h = c.handle
+            val ic = c.icon
             if (q.isNotEmpty() && !(n + h).lowercase().contains(q.lowercase())) return@forEachIndexed
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(13.dp)) {
                 Box(Modifier.size(42.dp).clip(CircleShape).background(cols[i]), contentAlignment = Alignment.Center) {
@@ -637,7 +641,14 @@ private fun ShareSheet(rs: Rs) {
                 val done = sent[n] == true
                 Box(
                     Modifier.height(35.dp).clip(RoundedCornerShape(8.dp)).background(if (done) P.text.copy(alpha = .12f) else Color(0xFF4F5BD5))
-                        .clickable(enabled = !done) { if (ic.isNotEmpty()) r.qr = true else sent[n] = true }.padding(horizontal = 19.dp),
+                        .clickable(enabled = !done) {
+                            when (c.act) {
+                                "qr" -> r.qr = true
+                                "app" -> shareText(ctx, "Download Medslave:\nhttps://github.com/AnubisNekhet/medslave-mobile/releases/latest/")
+                                "web" -> shareText(ctx, "Open medslave on browser:\nhttps://medslave.kulhad.pizza" + if (rs.set.reels) "?reels=true" else "")
+                                else -> sent[n] = true
+                            }
+                        }.padding(horizontal = 19.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Txt(if (done) "Sent" else "Send", size = 13.6.sp, color = if (done) P.faint else Color.White)
@@ -869,15 +880,21 @@ private fun AddPlaylist(rs: Rs, edit: pizza.kulhad.medslave.Reels.Playlist?, clo
     }
 }
 
+/** Android's share window, with a line of text and a link */
+private fun shareText(ctx: android.content.Context, text: String) {
+    val i = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, text)
+    runCatching { ctx.startActivity(android.content.Intent.createChooser(i, null)) }
+}
+
 /** the QR pop-up over the share sheet: the latest release's APK (a straight download), dark on white so it scans in any theme */
 @Composable
 private fun QrPopup(rs: Rs) {
     val r = rs.reels
     val path = remember { PathParser().parsePathString(r.qrPath).toPath() }
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .45f)).clickable(remember { MutableInteractionSource() }, null) { r.qr = false }, contentAlignment = Alignment.Center) {
-        Column(Modifier.clip(RoundedCornerShape(16.dp)).background(P.card).clickable(remember { MutableInteractionSource() }, null) {}) {
-            Row(Modifier.dashedBottom(P.divider).padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Txt("Scan to get medslave", bold = true, modifier = Modifier.padding(end = 24.dp))
+        Column(Modifier.width(260.dp).clip(RoundedCornerShape(16.dp)).background(P.card).clickable(remember { MutableInteractionSource() }, null) {}) {
+            Row(Modifier.fillMaxWidth().dashedBottom(P.divider).padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Txt("Scan to get medslave", bold = true, modifier = Modifier.weight(1f))
                 Box(Modifier.size(36.dp).clickable { r.qr = false }, contentAlignment = Alignment.Center) { Txt("×", size = 22.sp, color = P.faint) }
             }
             Column(Modifier.padding(start = 22.dp, end = 22.dp, top = 19.dp, bottom = 16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(11.dp)) {
