@@ -124,6 +124,10 @@ class Store(ctx: Context) {
 val THEMES = listOf("default", "you", "ctp", "tokyo", "nord", "dracula") // you: Material You (Android 12+)
 
 /* settings, as JSON under medslave:settings */
+/** Autoscroll's waits, in seconds: the sliders' ends and step */
+val SCROLLS = 2f..10f
+const val SCROLLSTEP = .5f
+
 class Settings(private val st: Store) {
     var ordered by mutableStateOf(false)
     var style by mutableStateOf("tinder") // tinder | flip (older saves: doom)
@@ -147,6 +151,9 @@ class Settings(private val st: Store) {
     var srnoprof by mutableStateOf(true) // Reels Mode: search hits show their deck path, not the account (Settings › Appearance › Hide Profiles in Search View)
     var avatar by mutableStateOf("waves") // Reels Mode's account avatars: waves | solid (Settings › Appearance › Profile style)
     var autoupdate by mutableStateOf(false) // a newer release downloads and installs by itself, off by default (Settings › Updates; stored as autoinstall)
+    var autoscroll by mutableStateOf(false) // Reels Mode: the bot button under Save, which moves through the reels by itself (Settings › Autoscroll)
+    var scrollq by mutableStateOf(6f) // …seconds it waits on a question (SCROLLS)
+    var scrolla by mutableStateOf(4f) // …and on an answer
 
     init {
         load()
@@ -174,13 +181,17 @@ class Settings(private val st: Store) {
         srnoprof = o.optBoolean("srnoprof", true)
         avatar = o.optString("avatar", "waves").let { if (it == "solid") it else "waves" }
         autoupdate = o.optBoolean("autoinstall", false) // not "autoupdate": every save wrote that one, with the old default (on)
+        autoscroll = o.optBoolean("autoscroll", false)
+        scrollq = o.optDouble("scrollq", 6.0).toFloat().coerceIn(SCROLLS)
+        scrolla = o.optDouble("scrolla", 4.0).toFloat().coerceIn(SCROLLS)
         goff = o.optJSONArray("goff")?.let { a -> (0 until a.length()).map { a.optString(it) }.toSet() } ?: emptySet()
     }
     fun save() {
         st.set(
             SK,
             JSONObject().put("ordered", ordered).put("style", style).put("reveal", reveal).put("theme", theme).put("mode", mode).put("fakeload", fakeload).put("likered", redlike).put("likemiss", likemiss).put("missswipe", missswipe).put("accent", accent)
-                .put("reels", reels).put("feedreels", feedreels).put("source", source).put("nocom", nocom).put("tags", tags).put("volkeys", volkeys).put("exback", hidex).put("clozebtn", clozebtn).put("avatar", avatar).put("srnoprof", srnoprof).put("autoinstall", autoupdate).put("goff", JSONArray(goff.toList())).toString()
+                .put("reels", reels).put("feedreels", feedreels).put("source", source).put("nocom", nocom).put("tags", tags).put("volkeys", volkeys).put("exback", hidex).put("clozebtn", clozebtn).put("avatar", avatar).put("srnoprof", srnoprof).put("autoinstall", autoupdate)
+                .put("autoscroll", autoscroll).put("scrollq", scrollq.toDouble()).put("scrolla", scrolla.toDouble()).put("goff", JSONArray(goff.toList())).toString()
         )
     }
 

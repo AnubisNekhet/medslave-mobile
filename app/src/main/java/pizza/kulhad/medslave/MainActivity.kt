@@ -258,10 +258,12 @@ class MainActivity : ComponentActivity() {
     }
     override fun onPause() {
         super.onPause()
+        rs.resumed = false
         rs.reels.pause(true)
     }
     override fun onResume() {
         super.onResume()
+        rs.resumed = true
         rs.reels.pause(false)
     }
     override fun onDestroy() {

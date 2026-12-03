@@ -77,12 +77,14 @@ import pizza.kulhad.medslave.IKS
 import pizza.kulhad.medslave.ISL
 import pizza.kulhad.medslave.ImportType
 import pizza.kulhad.medslave.Rs
+import pizza.kulhad.medslave.SCROLLS
+import pizza.kulhad.medslave.SCROLLSTEP
 import pizza.kulhad.medslave.THEMES
 
 /* ---------------------------------------------------------------- settings (#sp): a menu of Appearance, Reviewing, Data */
 @Composable
 fun SettingsPanel(rs: Rs) {
-    val names = mapOf("ap" to "Appearance", "rv" to "Reviewing", "fd" to "Feed", "mp" to "Music Playlist", "hd" to "Hidden cards", "hs" to "Hidden subjects", "dk" to "Decks", "up" to "Updates", "pg" to "Progress")
+    val names = mapOf("ap" to "Appearance", "rv" to "Reviewing", "fd" to "Feed", "mp" to "Music Playlist", "as" to "Autoscroll", "hd" to "Hidden cards", "hs" to "Hidden subjects", "dk" to "Decks", "up" to "Updates", "pg" to "Progress")
     androidx.activity.compose.BackHandler(rs.settingsSec != null) { rs.settingsSec = upOf(rs.settingsSec) }
     Popup({ SettingsTitle(rs, names) }, { rs.settingsOpen = false }) { SettingsBody(rs, names) }
 }
@@ -112,12 +114,12 @@ private fun SettingsBody(rs: Rs, names: Map<String, String>) {
             }.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
             when (sec) {
-                null -> listOf("ap" to Ic.PALETTE, "rv" to Ic.CARDS, "fd" to Ic.HOME, "mp" to Ic.NOTE, "dk" to Ic.DB, "up" to Ic.UPDATE, "pg" to Ic.HISTORY).forEachIndexed { i, (k, ic) ->
-                    /* Music Playlist isn't a section: it opens the music sheet over Settings. music is Reels Mode's, so only there */
-                    if (k != "mp") {
+                null -> listOf("ap" to Ic.PALETTE, "rv" to Ic.CARDS, "dk" to Ic.DB, "fd" to Ic.HOME, "pg" to Ic.HISTORY, "mp" to Ic.NOTE, "as" to Ic.BOT, "up" to Ic.UPDATE).forEachIndexed { i, (k, ic) ->
+                    /* Music Playlist isn't a section: it opens the music sheet over Settings. it and Autoscroll are Reels Mode's, so only there */
+                    if (k == "mp") {
+                        if (rs.set.reels) SecRow(rs, names, i, k, ic) { rs.reels.open("music") }
+                    } else if (k != "as" || rs.set.reels) {
                         SecRow(rs, names, i, k, ic)
-                    } else if (rs.set.reels) {
-                        SecRow(rs, names, i, k, ic) { rs.reels.open("music") }
                     }
                 }
                 "fd" -> {
@@ -196,6 +198,7 @@ private fun SettingsBody(rs: Rs, names: Map<String, String>) {
                 "hs" -> HiddenSubjSec(rs)
                 "dk" -> DecksSec(rs)
                 "up" -> UpdatesSec(rs)
+                "as" -> AutoScrollSec(rs)
                 "pg" -> ProgressSec(rs)
             }
         }
@@ -208,6 +211,24 @@ private fun cardOpts(rs: Rs) {
     rs.web.opts(rs.set.source, rs.set.tags)
     rs.feed.opts()
     rs.cur?.let { c -> rs.web.show(c.json, c.o, rs.stage, rs.set.flip) }
+}
+
+private fun secs(v: Float) = "${if (v % 1 == 0f) v.toInt().toString() else v.toString()} s"
+
+/** Settings › Autoscroll: the bot button on or off, and its waits */
+@Composable
+private fun AutoScrollSec(rs: Rs) {
+    Row2("Enable autoscroll", "Adds a bot button under Save in reels. Tap it to start or stop") {
+        Switch(rs.set.autoscroll) {
+            rs.set.autoscroll = it
+            if (!it) rs.autoOn = false
+            rs.set.save()
+        }
+    }
+    Row2("Time on a question") { Txt(secs(rs.set.scrollq), size = 14.4.sp, color = P.faint) }
+    Slider(rs.set.scrollq, SCROLLS, SCROLLSTEP, { rs.set.scrollq = it }) { rs.set.save() }
+    Row2("Time on an answer") { Txt(secs(rs.set.scrolla), size = 14.4.sp, color = P.faint) }
+    Slider(rs.set.scrolla, SCROLLS, SCROLLSTEP, { rs.set.scrolla = it }) { rs.set.save() }
 }
 
 /** Settings › Updates: auto updates (off by default) and a check for a newer release now */

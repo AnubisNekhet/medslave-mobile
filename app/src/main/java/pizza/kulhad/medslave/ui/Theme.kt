@@ -7,11 +7,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -24,6 +27,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -31,6 +35,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,6 +47,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -53,6 +59,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 import pizza.kulhad.medslave.R
 
 /* colours from style.css: the default theme's light/dark .card variables and the themes block (html[data-theme]) */
@@ -256,7 +263,7 @@ fun Modifier.press(enabled: Boolean = true, bg: Color? = null, pressed: Color = 
     return this.clip(shape).background(col).let { m -> if (onLong != null) m.combinedClickable(src, null, enabled, onLongClick = onLong, onClick = onClick) else m.clickable(src, null, enabled, onClick = onClick) }
 }
 
-/** .nx: the site's button: card colour, a border, 8dp corners, bold. p = primary (text colour, inverted) */
+/** .nx: the site's button: a tinted card colour, a border, 8dp corners, bold. p = primary (text colour, inverted) */
 @Composable
 fun Btn(
     label: String,
@@ -272,8 +279,11 @@ fun Btn(
     val s = RoundedCornerShape(8.dp)
     /* a disabled primary button: a lighter mid-tone of its colour (not the full-contrast fill), its label in the card colour */
     val hi = if (p && !enabled) androidx.compose.ui.graphics.lerp(P.card, P.hi, .42f) else P.hi
+    /* a plain button's fill: the card colour tinted towards the text's, so it stands out on a card; more while pressed */
+    val plain = androidx.compose.ui.graphics.lerp(P.card, P.text, .1f)
+    val down = androidx.compose.ui.graphics.lerp(P.card, P.text, .18f)
     Box(
-        modifier.heightIn(min = h).border(1.dp, if (p) hi else P.border, s).press(enabled, if (p) hi else P.card, if (p) hi.copy(alpha = .85f) else P.press, s, onClick = onClick)
+        modifier.heightIn(min = h).border(1.dp, if (p) hi else P.border, s).press(enabled, if (p) hi else plain, if (p) hi.copy(alpha = .85f) else down, s, onClick = onClick)
             .padding(horizontal = pad),
         contentAlignment = Alignment.Center
     ) {
@@ -353,6 +363,37 @@ fun Switch(on: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
     val knob = lerp(P.faint, P.onHi, x)
     Box(Modifier.size(45.dp, 26.dp).clip(RoundedCornerShape(13.dp)).background(bg).clickable(enabled = enabled) { onChange(!on) }) {
         Box(Modifier.offset(x = (3 + 19 * x).dp, y = 3.dp).size(20.dp).clip(CircleShape).background(knob))
+    }
+}
+
+/** a slider in steps: a tap or a sideways drag sets it (up and down still scrolls the popup); done: the finger lifted */
+@Composable
+fun Slider(value: Float, range: ClosedFloatingPointRange<Float>, step: Float, onChange: (Float) -> Unit, done: () -> Unit) {
+    val span = range.endInclusive - range.start
+    val change by rememberUpdatedState(onChange)
+    val end by rememberUpdatedState(done)
+    val knob = 20.dp
+    fun at(x: Float, w: Float, k: Float) = range.start + (((x - k / 2) / (w - k)).coerceIn(0f, 1f) * span / step).roundToInt() * step
+    BoxWithConstraints(
+        Modifier.fillMaxWidth().height(32.dp)
+            .pointerInput(range) {
+                detectTapGestures { o ->
+                    change(at(o.x, size.width.toFloat(), knob.toPx()))
+                    end()
+                }
+            }
+            .pointerInput(range) {
+                detectHorizontalDragGestures(onDragEnd = { end() }, onDragCancel = { end() }) { c, _ ->
+                    c.consume()
+                    change(at(c.position.x, size.width.toFloat(), knob.toPx()))
+                }
+            },
+        contentAlignment = Alignment.CenterStart
+    ) {
+        val x = (maxWidth - knob) * ((value - range.start) / span)
+        Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(P.border))
+        Box(Modifier.width(x + knob / 2).height(4.dp).clip(RoundedCornerShape(2.dp)).background(P.hi))
+        Box(Modifier.offset(x = x).size(knob).clip(CircleShape).background(P.hi))
     }
 }
 

@@ -87,6 +87,11 @@ class Rs(val ctx: Context) {
     var creditsOpen by mutableStateOf(false)
     var heatOpen by mutableStateOf(false)
     var tutorial by mutableStateOf(false)
+
+    /* Autoscroll (ui/AutoScroll.kt): running (the bot button; not kept), and what holds it: a finger on the card, the app in the background */
+    var autoOn by mutableStateOf(false)
+    var touching by mutableStateOf(false)
+    var resumed by mutableStateOf(true)
     var dialog by mutableStateOf<Dlg?>(null)
     var heatTick by mutableIntStateOf(0)
 
@@ -523,6 +528,7 @@ class Rs(val ctx: Context) {
         s.q.lastOrNull()?.let { last = it.n }
         store.mapSet(AGK, s.place, null)
         cur = null
+        autoOn = false
         stage = 0
         store.mapSet(LK, s.place, null)
         if (!set.ordered) store.mapSet(OK, s.place, Order.planPass(s.notes, null, null, last).seed)
@@ -538,6 +544,7 @@ class Rs(val ctx: Context) {
     }
     fun home() {
         study = false
+        autoOn = false
         reels.sheet = null
         reels.onCard()
         heatTick++

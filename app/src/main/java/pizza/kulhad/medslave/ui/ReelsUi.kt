@@ -44,6 +44,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -348,25 +349,29 @@ fun ReelOverlay(rs: Rs) {
                         }
                     )
                 }
+                /* Autoscroll (Settings › Autoscroll): the bot starts and stops it, in the accent while it's running */
+                if (rs.set.autoscroll) {
+                    Act(onClick = { rs.autoOn = !rs.autoOn }) { Icon(Ic.BOT, 25.dp, if (rs.autoOn) P.hi else P.text, if (rs.autoOn) 2.6f else 2f) }
+                }
                 /* ⋯: a small menu with Hide (like a feed post's), which keeps the card out of Reels, posts and stories, and Block, which
                    hides every subject the card's account posts */
-                var menu by remember { mutableStateOf(false) }
                 var shutAt by remember { mutableStateOf(0L) } // when a touch outside closed it: that touch landing on the dots mustn't reopen it
-                LaunchedEffect(rs.cur) { menu = false }
+                LaunchedEffect(rs.cur) { r.dots = false }
+                DisposableEffect(Unit) { onDispose { r.dots = false } }
                 Box {
                     Act(onClick = {
-                        if (menu) {
-                            menu = false
+                        if (r.dots) {
+                            r.dots = false
                         } else if (System.currentTimeMillis() - shutAt > 400) {
-                            menu = true
+                            r.dots = true
                         }
                     }) { Icon(Ic.DOTS, 25.dp, P.text, 2.6f) }
-                    if (menu) {
+                    if (r.dots) {
                         androidx.compose.ui.window.Popup(
                             alignment = Alignment.CenterEnd,
                             offset = androidx.compose.ui.unit.IntOffset(with(androidx.compose.ui.platform.LocalDensity.current) { -40.dp.roundToPx() }, 0),
                             onDismissRequest = {
-                                menu = false
+                                r.dots = false
                                 shutAt = System.currentTimeMillis()
                             }
                         ) {
@@ -378,7 +383,7 @@ fun ReelOverlay(rs: Rs) {
                                 listOf(note, Triple(Ic.STOP, "Hide") { rs.hideCur() }, Triple(Ic.BAN, "Block") { rs.blockCur() }).forEach { (ic, t, go) ->
                                     Row(
                                         Modifier.fillMaxWidth().clickable {
-                                            menu = false
+                                            r.dots = false
                                             go()
                                         }.padding(horizontal = 14.dp, vertical = 10.dp),
                                         verticalAlignment = Alignment.CenterVertically,

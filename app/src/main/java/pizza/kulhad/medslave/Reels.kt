@@ -453,6 +453,7 @@ class Reels(private val rs: Rs) {
     var marked by mutableStateOf(false) // this card is marked missed by Repost or Like (set per card by Rs.next and repost)
     var saved by mutableStateOf(false) // this card is in saved.cards (the Save button)
     var savePop by mutableIntStateOf(0) // bumps on every Save tap (its drop animation)
+    var dots by mutableStateOf(false) // the ⋯ menu is open
     private val colors = HashMap<String, Color>()
     val bursts = mutableStateListOf<Burst>()
     var whoTop by mutableFloatStateOf(0f) // the account row's top in the card area (px): tall cards end above it

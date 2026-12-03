@@ -58,6 +58,7 @@ fun Study(rs: Rs) {
     val d = LocalDensity.current.density
     val reelsOn = rs.set.reels && rs.cur != null
     val taps = remember { Taps() }
+    AutoScroll(rs)
     Column(Modifier.fillMaxSize().background(P.bg).windowInsetsPadding(WindowInsets.systemBars)) {
         Box(
             Modifier.weight(1f).fillMaxWidth().clipToBounds()
@@ -65,6 +66,7 @@ fun Study(rs: Rs) {
                     rs.stageRect = it.boundsInWindow()
                     rs.stageH = it.size.height.toFloat()
                 }
+                .pointerInput(Unit) { watchTouch(rs) }
                 .pointerInput(rs.set.flip) { cardGestures(rs, d, taps) }
         ) {
             /* Reels: a card too tall to sit above the account row ends just above it and scrolls there (capReel) */
