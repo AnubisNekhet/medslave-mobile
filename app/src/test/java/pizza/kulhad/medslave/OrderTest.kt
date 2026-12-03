@@ -9,7 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class OrderTest {
-    private fun notes(n: Int) = List(n) { Note(1000L + it, 'b', 0, intArrayOf(0), longArrayOf(1L)) }
+    private fun notes(n: Int) = List(n) { Note(1000L + it, 'b', 0, intArrayOf(0)) }
 
     /* computed with an independent port of the JS cyrb128 + sfc32 (Math.imul, >>> 0), 12 draws discarded: a seed must give the same
        order as the web version did, and the same order after any refactor (saved progress depends on it) */

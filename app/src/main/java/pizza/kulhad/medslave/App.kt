@@ -324,6 +324,7 @@ class Rs(val ctx: Context) {
         !study &&
         !feed.storyOpen &&
         !feed.profileOpen &&
+        !feed.searchOpen &&
         !feed.pickOpen &&
         !tutorial &&
         reels.sheet == null &&

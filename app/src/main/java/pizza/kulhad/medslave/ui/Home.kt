@@ -221,6 +221,7 @@ private fun FeedView(rs: Rs) {
     }
     LaunchedEffect(rs.deck) { rs.feed.show() }
     LaunchedEffect(rs.set.nocom) { rs.feed.web.nocom(rs.set.nocom) }
+    LaunchedEffect(rs.set.srnoprof) { rs.feed.web.srnoprof(rs.set.srnoprof) }
     LaunchedEffect(rs.set.avatar) { rs.feed.web.avatars(rs.set.avatar == "solid") }
     LaunchedEffect(rs.set.fakeload) { rs.feed.web.fake(rs.set.fakeload) }
     /* the app tour's feed part: once, after the first posts are in and nothing else is open; the page is scrolled up and held, then asked

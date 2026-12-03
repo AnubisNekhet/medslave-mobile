@@ -596,6 +596,8 @@ class Importer(private val ctx: Context, private val say: (String, Float?) -> Un
             info("meta", meta.json())
             if (root != null) info("root", root)
             info("mcq", JSONArray(mcqIds).toString()) // the parent deck that was dropped: the deck's name on the Menu
+            say("Getting search ready…", 97f)
+            SearchStore.fill(out) // the search text, so the first search after an import needn't make it
             out.setTransactionSuccessful()
             out.endTransaction()
             out.close()

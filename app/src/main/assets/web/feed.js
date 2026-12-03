@@ -6,15 +6,16 @@
    App.profile(account) → R.profile, App.pmore() → R.pposts, App.pfOpen(open), App.saved() → R.profile (saved.cards), App.save(id, o, on).
    App.hide(id, o, text, path): a post's menu › Hide. App.block(account): Block (a profile's ⋯ or a post's menu) hides every subject the
    account posts; the app answers with R.blocked(names).
-   App.play(song) / App.mute(): the song of whatever post or story is on screen, by "title · artist" ('' for none) */
-const A_=window.App||{more(){},com(){},share(){},story(){},seen(){},imp(){},settings(){},credits(){},refresh(){},profile(){},pmore(){},pfOpen(){},saved(){},save(){},hide(){},block(){},follow(){},rects(){},play(){},mute(){}};
+   App.play(song) / App.mute(): the song of whatever post or story is on screen, by "title · artist" ('' for none).
+   The search view: App.srOpen(open), App.search(query, decks, tags, seq) → R.sres, App.smore(seq) → R.sres (more), App.strees() → R.strees */
+const A_=window.App||{more(){},com(){},share(){},story(){},seen(){},imp(){},settings(){},credits(){},refresh(){},profile(){},pmore(){},pfOpen(){},saved(){},save(){},hide(){},block(){},follow(){},rects(){},play(){},mute(){},srOpen(){},search(){},smore(){},strees(){}};
 const F={acc:[],posts:[],groups:[],wait:false,saved:new Set()};
 function fitX(){document.querySelectorAll('.f-pb').forEach(clip)}   /* face.js calls it after MathJax and after an MCQ's explanation opens: posts re-check their 'more' */
 const ESC=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
 const SVG=(p,a='')=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"${a}>${p}</svg>`;
-const ICN={drop:'<path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>',timer:'<path d="M10 2h4"/><path d="m12 14 3-3"/><circle cx="12" cy="14" r="8"/>',ban:'<circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/>',dots:'<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>',stop:'<path d="M2.586 16.726A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2h6.624a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586z"/><path d="M8 12h8"/>',heart:'<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
- com:'<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',send:'<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',save:'<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>',
- cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/>'};
+const ICN={drop:'<path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7"/>',timer:'<line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/>',ban:'<circle cx="12" cy="12" r="10"/><path d="M4.929 4.929 19.07 19.071"/>',dots:'<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>',stop:'<path d="M2.586 16.726A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2h6.624a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586z"/><path d="M8 12h8"/>',heart:'<path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/>',
+ com:'<path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/>',send:'<path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z"/><path d="M20.7 3.3 9.34 14.66"/>',save:'<path d="M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z"/>',
+ cal:'<path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M8 13h.01"/><path d="M12 13h.01"/><path d="M16 13h.01"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/>'};
 const fmt=n=>n>=1e6?(n/1e6).toFixed(1).replace(/\.0$/,'')+'M':n>=1e4?Math.round(n/1e3)+'K':n>=1e3?(n/1e3).toFixed(1).replace(/\.0$/,'')+'K':''+n;
 const cap1=t=>String(t).charAt(0).toUpperCase()+String(t).slice(1);   /* "3 hours ago": a capital first letter, no all-caps */
 const RM=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -37,7 +38,7 @@ function reviewHTML(n,o){cur={n,o};stage=1;FL=false;return `<div class="wrap"><d
 function answerHTML(n,o){cur={n,o};stage=1;FL=false;EXIN=true;const tg=SET.tags;SET.tags=false;const h=face(true);SET.tags=tg;EXIN=false;   /* no tags on a post: its caption has them as hashtags */
  return h.replace(/^(<div class="prettify-flashcard[^"]*">)<div class="prettify-deck">[\s\S]*?<\/div>(?:<hr[^>]*>|<div class="prettify-divider[^"]*"><\/div>)/,'$1')}   /* a post: no deck path on the card */
 function settle(el){imgs(el);mj(el);el.querySelectorAll('.f-pb').forEach(clip);subs(el)}
-function clip(b){if(b.classList.contains('open'))return;
+function clip(b){if(b.classList.contains('open')||b.closest('#srl'))return;   /* a search hit is never folded: its cards show in full */
  /* a carousel whose cards don't all fit drops to its first card (with 'more' if that needs it) */
  if(b.querySelector('.f-car')){const el=b.closest('.f-post'),p=el&&postOf(el);if([...b.querySelectorAll('.f-sl>.prettify-flashcard')].some(c=>c.scrollHeight>c.clientHeight+2)&&p){p.single=true;el.__s=0;el.querySelector('.f-dots')?.remove();b.innerHTML=bodyHTML(p);imgs(b);mj(b)}else return}
  const c=b.querySelector('.prettify-flashcard');b.classList.toggle('clip',!!c&&c.scrollHeight>c.clientHeight+2)}
@@ -64,15 +65,15 @@ function subs(el){el.querySelectorAll('.f-si2').forEach(s=>{const m=s.firstEleme
 setInterval(()=>{if(RM())return;document.querySelectorAll('.f-sub.two').forEach(s=>{const a=s.children,i=a[0].classList.contains('on')?1:0;a[i].classList.add('on');a[1-i].classList.remove('on')})},3800);
 
 /* ---- posts (the feed's, a profile's): data-i is the post's place: a number (the feed), p<i> (the open profile), h (the heatmap post) */
-const postOf=el=>{const i=el.dataset.i;return i=='h'?F.hp:i[0]=='p'?PF.list[+i.slice(1)]:F.posts[+i]};
+const postOf=el=>{const i=el.dataset.i;return i=='h'?F.hp:i[0]=='p'?PF.list[+i.slice(1)]:i[0]=='s'?SR.list[+i.slice(1)]:F.posts[+i]};   /* s<i>: a search hit */
 const isSaved=p=>p.n&&F.saved.has(p.n[0]+':'+p.o);
 const dotsHTML=p=>slides(p).length>1?`<div class="f-dots">${slides(p).map((_,k)=>`<i${k?'':' class="on"'}></i>`).join('')}</div>`:'';
 const hashtags=(c,ex)=>ESC(c).replace(/#[^\s#]+/g,m=>`<span class="f-tag${ex&&ex.includes(m)?' f-ex':''}">${m}</span>`);   /* ex: exam hashtags (a slight accent tint) */
 const actions=p=>`${dotsHTML(p)}<div class="f-pa"><button class="f-lk${p.liked?' on':''}" aria-label="Like">${SVG(ICN.heart)}<span class="f-lkn">${fmt(p.likes+(p.liked?1:0))}</span></button><button class="f-cm" aria-label="Comments">${SVG(ICN.com)}<span>${fmt(p.coms)}</span></button><button class="f-sh" aria-label="Share">${SVG(ICN.send)}</button>${p===F.hp?'':`<button class="f-sv${isSaved(p)?' on':''}" aria-label="Save">${SVG(ICN.save)}</button>`}</div>`;
-function postHTML(p,i){const a=accOf(p.a);return `<article class="f-post" data-i="${i}">
-<header class="f-ph">${avatar(a)}<span class="f-pn"><b>${ESC(a.h)}</b>${subHTML([p.st&&'♪ '+p.st,p.n&&dir(p.n)])}</span>${p.n||SPN[p.a]?`<button class="f-more" aria-label="More">${SVG(ICN.dots)}</button>`:''}</header>
+function postHTML(p,i){const a=accOf(p.a);return `<article class="f-post${p.sr?' f-spost':''}" data-i="${i}">
+<header class="f-ph">${avatar(a)}<span class="f-pn"><b>${ESC(a.h)}</b>${subHTML([p.st&&'♪ '+p.st,p.n&&dir(p.n)])}</span>${p.sr?`<button class="f-sv${isSaved(p)?' on':''}" aria-label="Save">${SVG(ICN.save)}</button>`:''}${p.n||SPN[p.a]?`<button class="f-more" aria-label="More">${SVG(ICN.dots)}</button>`:''}</header>
 <div class="f-pb f-load">${skel()}</div>
-${actions(p)}
+${p.sr?dotsHTML(p):actions(p)}
 ${p.cap?`<div class="f-pc"><b>${ESC(a.h)}</b> ${hashtags(p.cap,p.ex)}</div>`:''}
 ${p.cm.length?`<div class="f-pv f-cm">View all ${fmt(p.coms)} comments</div>`:''}
 ${p.cm.map(([u,t])=>`<div class="f-pc f-cmt"><b>${ESC(u)}</b> ${ESC(t)}</div>`).join('')}
@@ -112,7 +113,7 @@ function arrive(b){if(b.dataset.t)return;b.dataset.t=1;const el0=b.closest('.f-p
  b.classList.remove('f-load');b.innerHTML=bodyHTML(p);b.classList.add('f-in');settle(el)},el0&&el0.dataset.i=='p0'?0:LAG())}   /* the card a profile was opened from is there at once */
 const near=root=>new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.__o.unobserve(e.target);arrive(e.target)}}),{root,rootMargin:'300px 0px'});
 const NEAR=near(FD);
-function watch(e){if(!e.querySelector)return;const b=e.querySelector('.f-pb.f-load');if(b){if(e.closest('#pf'))arrive(b);else{b.__o=NEAR;NEAR.observe(b)}}if(e.classList.contains('f-post'))SEEN.observe(e)}   /* a profile's few posts load straight away (each after its delay) */
+function watch(e){if(!e.querySelector)return;const b=e.querySelector('.f-pb.f-load');if(b){if(e.closest('#pf,#sr'))arrive(b);else{b.__o=NEAR;NEAR.observe(b)}}if(e.classList.contains('f-post'))SEEN.observe(e)}   /* a profile's few posts (and search hits) load straight away (each after its delay) */
 function addPosts(l){const box=$('#posts'),at=F.posts.length;F.posts.push(...l);box.querySelector('.f-loadmore')?.remove();
  const t=document.createElement('div');t.innerHTML=l.map((p,k)=>postHTML(p,at+k)).join('')+(l.length?'<div class="f-loadmore"><i class="lg"></i></div>':'');
  const els=[...t.children];els.forEach(e=>box.appendChild(e));els.forEach(watch);F.wait=false;els.forEach(subs)}   /* only the new posts' song lines are measured */
@@ -140,8 +141,8 @@ function postClick(e){if(!e.target.closest('.f-menu,.f-more'))menuClose();const 
  const mo=e.target.closest('.f-more');if(mo){const open=MENU_AT_DOWN===el||el.querySelector('.f-menu');MENU_AT_DOWN=null;menuClose();if(!open){el.insertAdjacentHTML('beforeend',`<div class="f-menu">${p.n?`<button class="f-hide">${SVG(ICN.stop)}<span>Hide</span></button>`:''}${p.a>=0||SPN[p.a]?`<button class="f-hide f-block">${SVG(ICN.ban)}<span>Block</span></button>`:''}</div>`)}return}
  if(e.target.closest('.f-block'))return blockAcc(p.a);
  if(e.target.closest('.f-hide')){menuClose();return hidePost(cardAt(el,p))}
- if(e.target.closest('.f-ph .f-av,.f-ph .f-pn b'))return openAccount(p);
- if(e.target.closest('.f-sub'))return A_.mute();
+ if(e.target.closest('.f-ph .f-av,.f-ph .f-pn b')&&!(p.sr&&document.body.classList.contains('sr-noprof')))return openAccount(p);
+ if(e.target.closest('.f-sub'))return p.sr?undefined:A_.mute();   /* a search hit's line is its deck path: no song to mute */
  if(e.target.closest('.f-lk'))return like(el,p,!p.liked);
  const cm=e.target.closest('.f-pa .f-cm'),sh=e.target.closest('.f-sh'),sv=e.target.closest('.f-sv');
  if(cm){kick(cm);return setTimeout(()=>A_.com(a.h,p.coms),RM()?0:160)}
@@ -151,8 +152,8 @@ function postClick(e){if(!e.target.closest('.f-menu,.f-more'))menuClose();const 
   document.querySelectorAll('.f-post').forEach(x=>{const q=postOf(x);if(q&&q.n){const c2=cardAt(x,q);if(c2.n[0]+':'+c2.o==k)x.querySelector('.f-sv').classList.toggle('on',on)}});return}
  const b=e.target.closest('.f-pb');if(!b)return;
  if(e.target.closest('.f-pmore')){b.classList.toggle('open');return}   /* the chevron opens a long post and folds it again */
- const now=Date.now();if(now-LT<320&&LX===el){LT=0;const h=document.createElement('i');h.className='f-burst';h.innerHTML=SVG(ICN.heart);b.appendChild(h);setTimeout(()=>h.remove(),900);if(!p.liked)like(el,p,true)}else{LT=now;LX=el}}
-$('#posts').addEventListener('click',postClick);$('#pfl').addEventListener('click',postClick);
+ if(p.sr)return;const now=Date.now();if(now-LT<320&&LX===el){LT=0;const h=document.createElement('i');h.className='f-burst';h.innerHTML=SVG(ICN.heart);b.appendChild(h);setTimeout(()=>h.remove(),900);if(!p.liked)like(el,p,true)}else{LT=now;LX=el}}
+$('#posts').addEventListener('click',postClick);$('#pfl').addEventListener('click',postClick);$('#srl').addEventListener('click',postClick);
 FD.addEventListener('scroll',()=>{{const t=$('.f-top'),st=$('.f-stories');if(t&&st)t.classList.toggle('sc',st.getBoundingClientRect().bottom<=t.getBoundingClientRect().bottom+1)}if(!F.wait&&F.posts.length&&FD.clientHeight+FD.scrollTop>FD.scrollHeight-FD.clientHeight*1.5){F.wait=true;F.asked=Date.now();A_.more()}},{passive:true});
 $('#eimp').onclick=()=>A_.imp();$('#wm').onclick=()=>A_.credits();{const w=$('#wm');w.addEventListener('pointerdown',()=>w.classList.add('pr'));['pointerup','pointercancel','pointerleave'].forEach(t=>w.addEventListener(t,()=>w.classList.remove('pr')))}$('#gear').onclick=()=>A_.settings();$('#arch').onclick=()=>{PF.first=null;A_.saved()};
 
@@ -173,7 +174,7 @@ const VIS=new Map(),SEEN=new IntersectionObserver(es=>{es.forEach(e=>VIS.set(e.t
 let SONG=null;
 function tune(){let s='';
  if(SV.on){const it=SV.list[SV.g]?.items[SV.i];s=it&&it.s||''}
- else{let best=null,r=.45;VIS.forEach((v,el)=>{if(!el.isConnected){VIS.delete(el);return}if(!!el.closest('#pf')!=PF.on)return;if(v>r){r=v;best=el}});
+ else{let best=null,r=.45;VIS.forEach((v,el)=>{if(!el.isConnected){VIS.delete(el);return}if((el.closest('#pf')?1:el.closest('#sr')?2:0)!=(PF.on?1:SR.on?2:0))return;   /* only the page on top: a profile, the search view or the feed */if(v>r){r=v;best=el}});
   const p=best&&postOf(best);s=p&&p.s||''}
  if(s!==SONG){SONG=s;A_.play(s)}}
 
@@ -273,11 +274,77 @@ function heatProfile(){const days=Object.keys(ACT).filter(k=>+ACT[k]>0).sort().r
 function dayHTML(p){const d=new Date(p.day+'T00:00'),y=d.getFullYear(),mo=d.getMonth();
  return `<div class="f-day"><b>${p.c.toLocaleString()}</b><small>card${p.c==1?'':'s'} done</small><div class="f-hm f-dayhm">${monthBlock(ACT,hmMax(ACT),y,mo,new Date(y,mo+1,0).getDate(),p.day)}</div></div>`}
 
+/* ---- the search view (the magnifier right of the logo): slides in over the feed like a profile. the box takes an Anki-style query
+   (Search.kt), as you type; the Decks and Tags buttons open a picker of the decks (with their subjects and subdecks) or the tags (split
+   at ::), collapsible, each row with a three-way switch: tapped, it picks (on), then leaves out (excluded), then lets go (off). setting a
+   row sets everything under it the same; changing a row turns the rows above it off. what's picked shows as chips under the box (the
+   topmost picked row of each branch; × lets it go). the hits are posts, 10 at a time */
+const SR={on:false,seq:0,list:[],more:false,wait:false,trees:null,by:null,asked:false,st:{d:new Map(),t:new Map()},open:new Set(),last:null},SRE=$('#sr'),SRL=$('#srl');
+const DICN='<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',TICN='<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>',XICN='<path d="M18 6 6 18"/><path d="m6 6 12 12"/>';
+function srOpen(){if(SR.on)return;SR.on=true;menuClose();SRE.classList.add('on');A_.srOpen(true);void SRE.offsetWidth;SRE.classList.add('in');
+ if(!SR.trees&&!SR.asked){SR.asked=true;A_.strees()}if(!SR.last)srHint();chipFade();tune();if(!$('#sq').value)setTimeout(()=>{if(SR.on&&!PK.on)$('#sq').focus()},RM()?0:280)}
+function srClose(now){if(!SR.on)return;SR.on=false;pkClose();menuClose();$('#sq').blur();A_.srOpen(false);SRE.classList.remove('in');const done=()=>{if(!SR.on)SRE.classList.remove('on')};
+ if(now||RM())done();else setTimeout(done,260);tune()}
+function srHint(){SRL.innerHTML='<div class="f-shint"><b>Search your cards</b>Words, "a phrase", <code>-word</code> to leave one out, <code>or</code>, <code>deck:</code> and <code>tag:</code> (<code>-deck:</code>, <code>-tag:</code> to exclude). The buttons in the box pick decks and tags.</div>'}
+/* the trees: [{n name, k key, c cards, s kids}]; each node gets its parent (p) and is found by key. the decks come at once, the tags
+   once the app has read every card (R.sprog counts that up) */
+function srTrees(j){SR.trees=SR.trees||{d:null,t:null};SR.by=SR.by||{d:new Map(),t:new Map()};
+ for(const kd of ['d','t']){if(!j[kd])continue;SR.trees[kd]=j[kd];SR.by[kd]=new Map();const walk=(l,par)=>l.forEach(n=>{n.p=par;SR.by[kd].set(n.k,n);walk(n.s||[],n)});walk(SR.trees[kd],null);
+  for(const k of [...SR.st[kd].keys()])if(!SR.by[kd].has(k))SR.st[kd].delete(k)}
+ if(j.t)SR.prog=100;if(PK.on)pkRender();chips()}
+const waitHTML=()=>SR.err?`<p class="f-pkn">Something went wrong: ${ESC(SR.err)}</p>`:`<div class="f-loadmore"><i class="lg"></i></div><p class="f-pkn f-prog">${SR.prog?`Reading your cards… ${SR.prog}%`:'Reading your cards…'}</p>`;
+const stOf=(kd,k)=>SR.st[kd].get(k)||0;   /* 0 off, 1 on, 2 excluded */
+function setSt(kd,n,v){const m=SR.st[kd],go=x=>{v?m.set(x.k,v):m.delete(x.k);(x.s||[]).forEach(go)};go(n);for(let a=n.p;a;a=a.p)m.delete(a.k)}
+/** the topmost picked rows: [node, state] */
+function picked(kd){const out=[];if(!SR.trees||!SR.trees[kd])return out;const walk=l=>l.forEach(n=>{const v=stOf(kd,n.k);if(v)out.push([n,v]);else walk(n.s||[])});walk(SR.trees[kd]);return out}
+const pathOf=n=>{const l=[];for(let a=n;a;a=a.p)l.unshift(a.n);return l.join(' · ')};
+function chips(){const c=$('#schips'),l=[...picked('d').map(x=>['d',...x]),...picked('t').map(x=>['t',...x])];
+ c.innerHTML=l.map(([kd,n,v])=>`<span class="f-chip${v==2?' ex':''}" data-kd="${kd}" data-k="${ESC(n.k)}">${SVG(kd=='d'?DICN:TICN)}<span>${v==2?'-':''}${ESC(kd=='d'?pathOf(n):n.n)}</span><button aria-label="Remove">${SVG(XICN)}</button></span>`).join('');
+ c.hidden=!l.length;$('#sdk').classList.toggle('on',SR.st.d.size>0);$('#stg').classList.toggle('on',SR.st.t.size>0);chipFade()}
+function chipFade(){const c=$('#schips');c.classList.toggle('sl',c.scrollLeft>2);c.classList.toggle('sr',c.scrollLeft+c.clientWidth<c.scrollWidth-2)}
+$('#schips').addEventListener('scroll',chipFade,{passive:true});
+$('#schips').addEventListener('click',e=>{const b=e.target.closest('.f-chip button');if(!b||!SR.by)return;const ch=b.closest('.f-chip'),kd=ch.dataset.kd,n=SR.by[kd].get(ch.dataset.k);if(!n)return;
+ setSt(kd,n,0);chips();if(PK.on)pkMarks();srRun()});
+const pickJ=kd=>JSON.stringify(picked(kd).map(([n,v])=>[n.k,v==2]));
+function srRun(){const q=$('#sq').value.trim(),d=pickJ('d'),t=pickJ('t'),key=q+'\n'+d+'\n'+t;if(key===SR.last)return;SR.last=key;SR.seq++;SR.list=[];SR.more=false;SR.wait=false;
+ if(!q&&d=='[]'&&t=='[]'){srHint();return}
+ SR.err=null;SRL.innerHTML=SR.prog==100?'<div class="f-loadmore"><i class="lg"></i></div>':waitHTML();SRL.scrollTop=0;A_.search(q,d,t,SR.seq)}
+let SRT=0;$('#sq').addEventListener('input',()=>{clearTimeout(SRT);SRT=setTimeout(srRun,300)});
+$('#sq').addEventListener('keydown',e=>{if(e.key=='Enter'){e.preventDefault();clearTimeout(SRT);$('#sq').blur();srRun()}});
+SRL.addEventListener('scroll',()=>{if(SR.more&&!SR.wait&&SRL.clientHeight+SRL.scrollTop>SRL.scrollHeight-SRL.clientHeight*1.5){SR.wait=true;A_.smore(SR.seq)}},{passive:true});
+SRL.addEventListener('touchstart',()=>{if(document.activeElement===$('#sq'))$('#sq').blur()},{passive:true});   /* scrolling the hits puts the keyboard away */
+function srRes(j){if(j.err){SR.err=j.err;if(j.seq===SR.seq)SRL.innerHTML=waitHTML();if(PK.on)pkRender();return}   /* a failure in the app: said, not a spinner left turning */
+ if(j.seq!==SR.seq)return;
+ if(!j.add){SR.list=[];SRL.innerHTML=j.n?'<div class="f-posts"></div>':'<p class="f-scount">No cards match</p>';SRL.scrollTop=0}
+ j.list.forEach(p=>p.sr=true);   /* a search hit: the bookmark up by the dots, no like / comment / share row, no song */
+ const box=SRL.querySelector('.f-posts');if(!box)return;box.querySelector('.f-loadmore')?.remove();const at=SR.list.length;SR.list.push(...j.list);SR.more=!!j.more;SR.wait=false;
+ const t=document.createElement('div');t.innerHTML=j.list.map((p,k)=>postHTML(p,'s'+(at+k))).join('')+(SR.more?'<div class="f-loadmore"><i class="lg"></i></div>':'');
+ const els=[...t.children];els.forEach(e=>{box.appendChild(e);watch(e)});els.forEach(subs)}
+/* the Decks / Tags picker */
+const PK={on:false,kd:'d'};
+const CHV='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>';   /* Ic.RIGHT (Lucide chevron-right) */
+function pkOpen(kd){PK.kd=kd;PK.on=true;$('#sq').blur();$('#spkt').textContent=kd=='d'?'Decks':'Tags';$('#spk').classList.add('on');
+ if(!SR.trees&&!SR.asked){SR.asked=true;A_.strees()}pkRender();$('#spkl').scrollTop=0}
+function pkClose(){if(!PK.on)return;PK.on=false;$('#spk').classList.remove('on')}
+function pkRender(){const l=$('#spkl'),kd=PK.kd;if(!SR.trees||!SR.trees[kd]){l.innerHTML=waitHTML();return}
+ const top=SR.trees[kd];if(!top.length){l.innerHTML=`<p class="f-pkn">${kd=='d'?'No decks yet.':'None of your cards have tags.'}</p>`;return}
+ const rows=[],walk=(ns,d)=>ns.forEach(n=>{const kids=n.s&&n.s.length,o=SR.open.has(kd+'\n'+n.k);
+  rows.push(`<div class="f-pkr" style="--d:${d}" data-k="${ESC(n.k)}"><button class="f-pkc${kids?'':' e'}${o?' o':''}" aria-label="Open">${CHV}</button><button class="f-pkn2"><span>${ESC(n.n)}</span><span class="f-tri" data-s="${stOf(kd,n.k)}" role="switch"><i></i></span></button></div>`);
+  if(kids&&o)walk(n.s,d+1)});
+ walk(top,0);const st=l.scrollTop;l.innerHTML=rows.join('');l.scrollTop=st}
+function pkMarks(){$('#spkl').querySelectorAll('.f-pkr').forEach(r=>{r.querySelector('.f-tri').dataset.s=stOf(PK.kd,r.dataset.k)})}   /* the switches follow without redrawing (so they slide) */
+$('#spkl').addEventListener('click',e=>{const r=e.target.closest('.f-pkr');if(!r||!SR.by)return;const kd=PK.kd,n=SR.by[kd].get(r.dataset.k);if(!n)return;const kids=n.s&&n.s.length;
+ if(e.target.closest('.f-tri')||!kids&&e.target.closest('.f-pkn2')){setSt(kd,n,(stOf(kd,n.k)+1)%3);pkMarks();chips();srRun();return}   /* a row without subdecks: its name works the switch too */
+ if(!kids)return;const id=kd+'\n'+n.k;SR.open.has(id)?SR.open.delete(id):SR.open.add(id);pkRender()});
+$('#spkx').onclick=pkClose;$('#spk').addEventListener('click',e=>{if(e.target.id=='spk')pkClose()});
+$('#srch').onclick=srOpen;$('#srback').onclick=()=>srClose();$('#srgear').onclick=()=>A_.settings();$('#srwm').onclick=()=>A_.credits();$('#sdk').onclick=()=>pkOpen('d');$('#stg').onclick=()=>pkOpen('t');
+function srReset(){srClose(true);SR.trees=null;SR.by=null;SR.asked=false;SR.st={d:new Map(),t:new Map()};SR.open.clear();SR.last=null;SR.prog=0;SR.err=null;SR.list=[];SR.seq++;$('#sq').value='';chips();srHint()}   /* a new deck (or filter): the search starts over */
+
 /* ---- the app's calls */
 const R={
  theme(t,dark){document.documentElement.dataset.theme=t;document.body.classList.toggle('night_mode',dark);document.body.classList.toggle('nightMode',dark);
   document.body.style.setProperty('--bgc',getComputedStyle(document.body).backgroundColor)},
- feed(d){DATA.paths=d.paths;SET.source=!!d.source;SET.expl=d.expl!==false;SET.tags=!!d.tags;F.acc=d.acc;F.posts=[];F.groups=d.groups;F.saved=new Set(d.saved||[]);F.hp.cm=d.hcm||[];F.fol=new Set(d.fol||[]);$('#posts').innerHTML='';svClose(true);pfClose(true);rings();
+ feed(d){DATA.paths=d.paths;SET.source=!!d.source;SET.expl=d.expl!==false;SET.tags=!!d.tags;F.acc=d.acc;F.posts=[];F.groups=d.groups;F.saved=new Set(d.saved||[]);F.hp.cm=d.hcm||[];F.fol=new Set(d.fol||[]);$('#posts').innerHTML='';svClose(true);pfClose(true);srReset();rings();
   $('#empty').hidden=!!d.acc.length;HJ='';heat(d.act);addPosts(d.posts);FD.scrollTop=0},
  heat(m){heat(m)},
  refreshed(l){setTimeout(()=>{$('#posts').querySelectorAll('.f-post:not([data-i="h"]),.f-loadmore').forEach(e=>e.remove());F.posts=[];F.wait=false;addPosts(l);
@@ -286,6 +353,7 @@ const R={
  posts(l){setTimeout(()=>addPosts(l),Math.max(0,500+Math.random()*900-(Date.now()-(F.asked||0))))},
  stories(g){if(SV.on){F.next=g;return}F.groups=g;rings()},   /* new stories wait while the viewer is open */
  profile(j){pfRender(j)},
+ sres(j){srRes(j)},strees(j){srTrees(j)},sprog(p){if(SR.prog==100)return;SR.prog=p;document.querySelectorAll('.f-prog').forEach(e=>e.textContent=`Reading your cards… ${p}%`)},srBack(){PK.on?pkClose():srClose()},   /* the search view */
  openAccount(ai,p){svClose(true);PF.first=p;A_.profile(ai)},   /* from Reels: that card's account, the card first */
  pposts(l){if(!l.length)PF.more=false;const at=PF.list.length;PF.list.push(...l);setTimeout(()=>pfAdd(l,at),400+Math.random()*700)},
  closeProfile(){pfClose()},
@@ -302,6 +370,7 @@ const R={
  opts(source,expl,tags){SET.source=!!source;SET.expl=expl!==false;SET.tags=!!tags},   /* Settings › Reviewing (cards drawn from now on) */
  fake(v){F.nofake=!v},   /* Settings › Appearance › Loading animations */
  nocom(v){document.body.classList.toggle('nocom',!!v)},
+ srnoprof(v){document.body.classList.toggle('sr-noprof',!!v);subs(SRL)},   /* Settings › Appearance › Hide Profiles in Search View: a hit's deck path in place of its account */
  avatars(solid){document.body.classList.toggle('av-solid',!!solid)},   /* Settings › Appearance › Profile style: plain avatars, no waves */   /* Settings › Appearance › Hide comments */
  close(){svClose()},
  replay(){SONG=null;tune()},   /* the feed is back on screen: its song again */
@@ -312,4 +381,4 @@ const R={
   F.posts.forEach(fix);PF.list.forEach(fix);F.groups.forEach(g=>g.items.forEach(fix));PF.hl.forEach(g=>g.items.forEach(fix));if(F.next)F.next.forEach(g=>g.items.forEach(fix));
   document.querySelectorAll('.f-post').forEach(el=>{const p=postOf(el),n=el.querySelector('.f-ph .f-pn');if(!p||!p.n||!n)return;n.querySelector('.f-sub')?.remove();n.insertAdjacentHTML('beforeend',subHTML([p.st&&'♪ '+p.st,dir(p.n)]))});
   subs(document);if(SV.on)svShow(SV.g,SV.i);else{SONG=null;tune()}},
- top(i){if(SV.on&&i)svClose(true);if(PF.on)pfClose(!!i);FD.scrollTo({top:0,behavior:i?'instant':'smooth'})}};
+ top(i){if(SV.on&&i)svClose(true);if(PF.on)pfClose(!!i);if(SR.on)srClose(!!i);FD.scrollTo({top:0,behavior:i?'instant':'smooth'})}};

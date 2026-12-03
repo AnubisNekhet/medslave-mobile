@@ -150,6 +150,8 @@ class MainActivity : ComponentActivity() {
                 BackHandler(rs.study) { rs.home() }
                 /* Reels Mode's home: back leaves the Menu view for the feed, and closes an open story */
                 BackHandler(!rs.study && rs.set.reels && rs.tab != "feed") { rs.tab = "feed" }
+                /* the search view: back closes a picker, then the view (a profile opened from it closes first) */
+                BackHandler(!rs.study && rs.set.reels && rs.feed.searchOpen && !rs.feed.profileOpen && !rs.feed.storyOpen) { rs.feed.web.srBack() }
                 BackHandler(!rs.study && rs.set.reels && rs.feed.profileOpen && !rs.feed.storyOpen) { rs.feed.web.closeProfile() }
                 BackHandler(!rs.study && rs.set.reels && rs.feed.storyOpen) { rs.feed.web.close() }
                 BackHandler(rs.picker != null || rs.heatOpen || rs.creditsOpen || rs.settingsOpen || rs.progressOpen) {

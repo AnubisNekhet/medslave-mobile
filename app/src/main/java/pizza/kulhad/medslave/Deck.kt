@@ -18,8 +18,9 @@ import org.json.JSONObject
    deck.db: info(k, v) holds meta, paths, pc and subject names as JSON; notes(id, k, p, ords, cids, flds, tags, subj, op) one row per
    note, fields as a JSON array. Notes are loaded without their fields; a card's fields are read when it's drawn. */
 
-/** a note: n[0] id, n[1] kind b/c/o, n[2] path index, n[3] card ordinals, n[6] Anki card ids (fields and tags stay in the db) */
-class Note(val id: Long, val k: Char, val p: Int, val ords: IntArray, val cids: LongArray, val src: Int = 0) {
+/** a note: n[0] id, n[1] kind b/c/o, n[2] path index, n[3] card ordinals (fields, tags and the Anki card ids stay in the db; noteJson
+ reads them when the card is drawn) */
+class Note(val id: Long, val k: Char, val p: Int, val ords: IntArray, val src: Int = 0) {
     var mcq = false
 } // src: which deck (its DeckPart index)   // mcq: an imported MCQ (its options in the fields)
 class Subject(val name: String, val notes: List<Note>)
@@ -47,6 +48,23 @@ class DeckPart(val id: String, val meta: Meta?, val bytes: Long, val tree: Deck,
 /** broken: the folder ids of decks that couldn't be read (listed in Settings › Decks so they can be deleted; not in parts, so Note.src stays a parts index) */
 class Deck(val paths: List<String>, val pc: IntArray, val subjects: List<Subject>, val meta: Meta?, val parts: List<DeckPart> = emptyList(), src: Int = -1, pre: String = "", val broken: List<String> = emptyList()) {
     val empty get() = subjects.isEmpty()
+
+    /** every note, subject by subject, and where each one is: the one id lookup for the whole app (the feed, Saved Cards, search), made on first use */
+    val notes: List<Note> by lazy { subjects.flatMap { it.notes } }
+    private val at: HashMap<Long, Int> by lazy { HashMap<Long, Int>(notes.size * 2).also { m -> notes.forEachIndexed { i, n -> m[n.id] = i } } }
+    private val subAt: IntArray by lazy {
+        IntArray(notes.size).also { a ->
+            var i = 0
+            subjects.forEachIndexed { s, sb -> repeat(sb.notes.size) { a[i++] = s } }
+        }
+    }
+
+    /** a note's place in `notes` (-1: not loaded) */
+    fun indexOf(id: Long): Int = at[id] ?: -1
+    fun noteOf(id: Long): Note? = at[id]?.let { notes[it] }
+
+    /** a note's subject (an index into subjects; null: not loaded) */
+    fun subjectOf(id: Long): Int? = at[id]?.let { subAt[it] }
     val hasMcq by lazy { subjects.any { s -> s.notes.any { it.mcq } } }
     val nodes = mutableListOf<Node>()
     val top = mutableListOf<Node>()
@@ -81,7 +99,7 @@ class Deck(val paths: List<String>, val pc: IntArray, val subjects: List<Subject
     /** the notes under a node (of this deck or of one of its parts): its own path and every path below it, only its deck's when it has one */
     fun notesFor(n: Node): List<Note> {
         val mine = { x: Note -> n.src < 0 || x.src == n.src }
-        if (n.segs.isEmpty()) return subjects.flatMap { it.notes }.filter(mine)
+        if (n.segs.isEmpty()) return if (n.src < 0) notes else notes.filter(mine)
         val s = subjects.find { it.name == n.segs[0] } ?: return emptyList()
         val ps = n.segs.joinToString(" › ")
         val ok = BooleanArray(paths.size) { paths[it] == ps || paths[it].startsWith("$ps › ") }
@@ -207,14 +225,14 @@ object DeckStore {
                 val off = paths.size
                 val mcq = mcqIds(d, dir, info["mcq"])
                 val mine = ArrayList<Pair<String, Note>>()
-                d.rawQuery("SELECT id, k, p, ords, cids, subj FROM notes ORDER BY id", null).use { c ->
+                d.rawQuery("SELECT id, k, p, ords, subj FROM notes ORDER BY id", null).use { c ->
                     while (c.moveToNext()) {
                         val id = c.getLong(0)
                         if (id in seen) continue
-                        val sn = names.getOrNull(c.getInt(5)) ?: continue
+                        val sn = names.getOrNull(c.getInt(4)) ?: continue
                         val p = c.getInt(2)
                         if (p !in ps.indices) continue
-                        val n = Note(id, c.getString(1)[0], p + off, ints(c.getString(3)), longs(c.getString(4)), src)
+                        val n = Note(id, c.getString(1)[0], p + off, ints(c.getString(3)), src)
                         if (id in mcq) n.mcq = true
                         mine.add(sn to n)
                     }
@@ -262,15 +280,17 @@ object DeckStore {
     fun noteJson(ctx: Context, n: Note): String {
         var f = "[]"
         var t = "[]"
+        var ci = ""
         val read = { c: Cursor ->
             c.use {
                 if (it.moveToFirst()) {
                     f = it.getString(0)
                     t = it.getString(1)
+                    ci = it.getString(2) ?: ""
                 }
             }
         }
-        val sql = "SELECT flds, tags FROM notes WHERE id=?"
+        val sql = "SELECT flds, tags, cids FROM notes WHERE id=?"
         val args = arrayOf(n.id.toString())
         runCatching {
             open(n.src)?.let { d ->
@@ -282,7 +302,16 @@ object DeckStore {
                 }
             }
         }
-        return "[${n.id},\"${n.k}\",${n.p},[${n.ords.joinToString(",")}],$f,$t,[${n.cids.joinToString(",")}]]"
+        return "[${n.id},\"${n.k}\",${n.p},[${n.ords.joinToString(",")}],$f,$t,[$ci]]"
+    }
+
+    /** a loaded deck's folder (by Note.src) */
+    fun dirOf(src: Int): File? = srcs.getOrNull(src)
+
+    /** rows of (id, text) from a loaded deck's db (the search: its search table, the notes' tags) */
+    fun query(src: Int, sql: String, args: Array<String>, f: (Long, String) -> Unit) {
+        val d = open(src) ?: return
+        bigQuery(d, sql, args).use { c -> while (c.moveToNext()) f(c.getLong(0), c.getString(1) ?: "") }
     }
 
     /** every note id in a deck folder (an import checks it isn't a deck that's already here) */
@@ -300,7 +329,6 @@ object DeckStore {
     fun bytes(ctx: Context): Long = root(ctx).walkTopDown().filter { it.isFile }.sumOf { it.length() }
 
     fun ints(s: String) = if (s.isEmpty()) IntArray(0) else s.split(',').map { it.toInt() }.toIntArray()
-    fun longs(s: String) = if (s.isEmpty()) LongArray(0) else s.split(',').map { it.toLong() }.toLongArray()
 }
 
 /** a query whose rows may be bigger than Android's 2 MB cursor window (fields with inline images, big note type JSON) */

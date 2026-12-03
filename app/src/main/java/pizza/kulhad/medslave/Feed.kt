@@ -69,6 +69,15 @@ class FeedBridge(private val f: Feed) {
     @JavascriptInterface fun play(k: String) = h.post { f.playSong(k) }
 
     @JavascriptInterface fun mute() = h.post { f.rs.reels.tapMusic() }
+
+    /* the search view (the magnifier by the logo): open/closed, a search, its next page, the deck and tag trees for the pickers */
+    @JavascriptInterface fun srOpen(open: Boolean) = h.post { f.searchOpen = open }
+
+    @JavascriptInterface fun search(q: String, decks: String, tags: String, seq: Int) = h.post { f.search(q, decks, tags, seq) }
+
+    @JavascriptInterface fun smore(seq: Int) = h.post { f.searchMore(seq) }
+
+    @JavascriptInterface fun strees() = h.post { f.searchTrees() }
 }
 
 class FeedWeb(ctx: Context, f: Feed) : Page(ctx, "feed.html", false, { FeedBridge(f) }) {
@@ -80,6 +89,7 @@ class FeedWeb(ctx: Context, f: Feed) : Page(ctx, "feed.html", false, { FeedBridg
     fun heat(j: String) = js("R.heat($j)")
     fun refreshed(j: String) = js("R.refreshed($j)")
     fun nocom(v: Boolean) = js("R.nocom($v)")
+    fun srnoprof(v: Boolean) = js("R.srnoprof($v)") // Settings › Appearance › Hide Profiles in Search View
     fun avatars(solid: Boolean) = js("R.avatars($solid)") // Settings › Appearance › Profile style
     fun fake(v: Boolean) = js("R.fake($v)")
 
@@ -94,6 +104,12 @@ class FeedWeb(ctx: Context, f: Feed) : Page(ctx, "feed.html", false, { FeedBridg
     fun pfShell(ai: Int) = js("R.pfShell($ai)")
     fun profilePosts(j: String) = js("R.pposts($j)")
     fun closeProfile() = js("R.closeProfile()")
+
+    /** the search view: results (R.sres), the pickers' trees (R.strees), back (a picker closes first, then the view) */
+    fun sres(j: String) = js("R.sres($j)")
+    fun strees(j: String) = js("R.strees($j)")
+    fun srBack() = js("R.srBack()")
+    fun sprog(pct: Int) = js("R.sprog($pct)") // the index being built (%)
 
     /** the app tour: where these controls are (App.rects), and the feed held still while it shows */
     fun rects(j: String) = js("R.rects($j)")
@@ -286,7 +302,6 @@ class Feed(val rs: Rs) {
         deck = d
         page = 0
         salt = System.currentTimeMillis()
-        subOf = null
         fsrc = filterSrcs(d)
         bySrc.clear()
         seed = (d.meta?.imported ?: "").hashCode().toLong()
@@ -587,18 +602,8 @@ class Feed(val rs: Rs) {
     private fun title(h: String) = h.split('.', '_').filter { it.isNotEmpty() }.joinToString(" ") { it.replaceFirstChar(Char::uppercase) }
 
     /* ---- Reels uses the feed's accounts: a card shows the account that posts its subject, and tapping it opens that profile here */
-    private var subOf: Map<Long, Int>? = null
-    private var subOfD: Deck? = null
-
     /** a note's subject (an index into the deck's subjects) */
-    private fun subIx(id: Long): Int? {
-        val d = deck ?: rs.deck
-        val m = subOf?.takeIf { subOfD === d } ?: HashMap<Long, Int>().also { m -> d.subjects.forEachIndexed { i, s -> s.notes.forEach { m[it.id] = i } } }.also {
-            subOf = it
-            subOfD = d
-        }
-        return m[id]
-    }
+    private fun subIx(id: Long): Int? = (deck ?: rs.deck).subjectOf(id)
     private fun accIndex(n: Note): Int {
         val s = subIx(n.id) ?: return -1
         /* any of the accounts that post this subject, picked by the card (so a card always shows the same one, and its profile matches) */
@@ -802,14 +807,12 @@ class Feed(val rs: Rs) {
         pfAi = -2
         pfLeft = 0
         io.execute {
-            val by = HashMap<Long, Note>()
-            d.subjects.forEach { s -> s.notes.forEach { by[it.id] = it } }
             val r = Random(System.nanoTime())
             val list = JSONArray()
             val a = savedList()
             for (i in 0 until a.length()) {
                 val e = a.getJSONArray(i)
-                val n = by[e.getLong(0)] ?: continue
+                val n = d.noteOf(e.getLong(0)) ?: continue
                 list.put(
                     JSONObject().put("a", -2).put("n", JSONArray(DeckStore.noteJson(rs.ctx, n))).put("o", e.getInt(1)).put("likes", r.nextInt(120, 98000))
                         .put("coms", r.nextInt(4, 2400)).put("cap", "").put("cm", JSONArray()).put("t", "")
@@ -819,6 +822,119 @@ class Feed(val rs: Rs) {
                 .put("hl", JSONArray()).put("list", list)
             main.post { if (pfAi == -2) web.profile(j.toString()) }
         }
+    }
+
+    /* ---- the search view (the magnifier by the logo): an Anki-style query (Search.kt) and the decks and tags picked in its pickers
+       (each [key, excluded]: a card must be in one of the picked decks, if any, and in none of the excluded ones; the same for tags).
+       the hits are notes in the order they were added (by id: Anki's creation time), sent as posts 10 at a time, a note's cards in a carousel. the index is built on the first search after the deck loads */
+    var searchOpen by mutableStateOf(false)
+
+    @Volatile private var index: SearchIndex? = null
+    private fun indexed(): SearchIndex {
+        val d = rs.deck
+        index?.takeIf { it.deck === d }?.let { return it }
+        var last = 0L
+        return SearchIndex.build(d) { done, of ->
+            val now = System.currentTimeMillis()
+            if (now - last > 250) {
+                last = now
+                main.post { web.sprog(minOf(99, done * 100 / maxOf(1, of))) }
+            }
+        }.also { index = it }
+    }
+
+    /** search work on the feed's thread: a failure is logged and shown on the page, never a spinner left turning */
+    private fun searchWork(seq: Int, f: () -> Unit) = io.execute {
+        try {
+            f()
+        } catch (t: Throwable) {
+            android.util.Log.e("medslave", "search", t)
+            main.post { web.sres(JSONObject().put("seq", seq).put("err", t.toString()).toString()) }
+        }
+    }
+    private var hits: List<Note> = emptyList()
+    private var hitAt = 0
+    private var hitSeq = -1
+
+    /** the decks at once (they need no reading); the tags once the index is built (started here, so it's ready for the first search) */
+    fun searchTrees() {
+        web.strees(JSONObject().put("d", SearchIndex.deckTree(rs.deck)).toString())
+        searchWork(-1) {
+            val t = indexed().tagTree()
+            main.post { web.strees(JSONObject().put("t", t).toString()) }
+        }
+    }
+
+    private fun picks(j: String): Pair<List<String>, List<String>> {
+        val inc = ArrayList<String>()
+        val exc = ArrayList<String>()
+        runCatching {
+            JSONArray(j).let { a ->
+                for (i in 0 until a.length()) a.getJSONArray(i).let { e -> (if (e.optBoolean(1)) exc else inc).add(e.getString(0)) }
+            }
+        }
+        return inc to exc
+    }
+
+    fun search(q: String, decks: String, tags: String, seq: Int) {
+        hitSeq = seq
+        searchWork(seq) {
+            val x = indexed()
+            val query = parseQuery(q)
+            val (di, de) = picks(decks)
+            val (ti, te) = picks(tags)
+            val tiL = ti.map { it.lowercase() }
+            val teL = te.map { it.lowercase() }
+            val d = x.deck
+            val keep = { i: Int ->
+                val n = d.notes[i]
+                val k = x.key(n)
+                val tg = x.tagsAt(i)
+                n.ords.isNotEmpty() &&
+                    (di.isEmpty() || di.any { underDeck(k, it) }) &&
+                    de.none { underDeck(k, it) } &&
+                    (tiL.isEmpty() || tiL.any { underTag(tg, it) }) &&
+                    teL.none { underTag(tg, it) }
+            }
+            val out = x.run(query, keep).map { d.notes[it] }.sortedBy { it.id }
+            val page = hitPage(out, 0)
+            main.post {
+                if (hitSeq != seq) return@post
+                hits = out
+                hitAt = page.length()
+                web.sres(JSONObject().put("seq", seq).put("n", out.size).put("list", page).put("more", hitAt < out.size).toString())
+            }
+        }
+    }
+
+    fun searchMore(seq: Int) {
+        if (seq != hitSeq) return
+        val l = hits
+        val at = hitAt
+        if (at >= l.size) return
+        searchWork(seq) {
+            val page = hitPage(l, at)
+            main.post {
+                if (hitSeq != seq || hits !== l) return@post
+                hitAt = at + page.length()
+                web.sres(JSONObject().put("seq", seq).put("add", true).put("list", page).put("more", hitAt < l.size).toString())
+            }
+        }
+    }
+
+    /** ten hits from `at`, as posts by the account that posts each note's subject: its first card, the others after it in a carousel */
+    private fun hitPage(l: List<Note>, at: Int): JSONArray {
+        val out = JSONArray()
+        for (k in at until minOf(l.size, at + 10)) {
+            val n = l[k]
+            val j = JSONArray(DeckStore.noteJson(rs.ctx, n))
+            val os = n.ords.sorted()
+            val p = JSONObject().put("a", accIndex(n).takeIf { it >= 0 } ?: 0).put("n", j).put("o", os[0])
+                .put("likes", 0).put("coms", 0).put("cap", "").put("cm", JSONArray()).put("t", "")
+            if (os.size > 1) p.put("more", JSONArray(os.drop(1).map { JSONObject().put("n", j).put("o", it) }))
+            out.put(p)
+        }
+        return out
     }
 
     /** a song on about 80% of posts and stories: its index and "title · artist" (from the genres that are on) */
