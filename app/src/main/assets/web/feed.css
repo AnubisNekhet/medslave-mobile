@@ -228,7 +228,7 @@ body.av-solid .f-wave{background-image:none!important;color:var(--c);-webkit-tex
 @media(prefers-reduced-motion:reduce){#sr{transition:none}}
 .f-srt{position:relative;flex:none}
 .f-sbar{flex:none;padding:2px 12px 10px;border-bottom:1px dashed var(--pdiv)}
-.f-sbox,.f-chips{max-width:var(--card-max-width);margin:0 auto}
+.f-sbox,.f-chiprow{max-width:var(--card-max-width);margin:0 auto}
 .f-sbox{display:flex;align-items:center;gap:2px;height:46px;padding:0 4px 0 14px;background:var(--card-bg);border:1px solid var(--card-border);border-radius:var(--card-radius,8px);box-shadow:var(--card-box-shadow) 0 7px 14px 0,var(--card-box-shadow) 0 3px 6px 0}
 .f-sbox:focus-within{border-color:color-mix(in srgb,var(--text-fg) 45%,var(--card-border))}
 #sq{flex:1;min-width:0;height:100%;padding:0;border:0;outline:0;background:none;color:var(--text-fg);font:inherit;font-size:17px;-webkit-appearance:none;appearance:none}
@@ -237,7 +237,8 @@ body.av-solid .f-wave{background-image:none!important;color:var(--c);-webkit-tex
 .f-sbt{flex:none;width:38px;height:38px;border-radius:8px;display:grid;place-items:center;color:var(--text-fg);-webkit-tap-highlight-color:transparent}
 .f-sbt svg{width:21px;height:21px;display:block}.f-sbt:active{background:var(--pdiv)}
 .f-sbt{position:relative}.f-sbt.on::after{content:"";position:absolute;top:5px;right:5px;width:6px;height:6px;border-radius:50%;background:currentColor}   /* something picked in it */
-.f-chips{display:flex;gap:8px;overflow-x:auto;padding:10px 2px 6px;margin-bottom:-6px;scrollbar-width:none;
+.f-chiprow{display:flex;align-items:flex-start;margin-bottom:-6px}
+.f-chips{flex:1;min-width:0;display:flex;gap:8px;overflow-x:auto;padding:10px 2px 6px 8px;scrollbar-width:none;
  --fl:0px;--fr:0px;-webkit-mask-image:linear-gradient(to right,transparent,#000 var(--fl),#000 calc(100% - var(--fr)),transparent);mask-image:linear-gradient(to right,transparent,#000 var(--fl),#000 calc(100% - var(--fr)),transparent)}
 .f-chips::-webkit-scrollbar{display:none}.f-chips[hidden]{display:none}
 .f-chips.sl{--fl:24px}.f-chips.sr{--fr:24px}
@@ -245,6 +246,7 @@ body.av-solid .f-wave{background-image:none!important;color:var(--c);-webkit-tex
 .f-chip>svg{width:14px;height:14px;display:block;flex:none;opacity:.7}
 .f-chip button{width:26px;height:26px;border-radius:6px;display:grid;place-items:center;-webkit-tap-highlight-color:transparent}
 .f-chip button svg{width:15px;height:15px;display:block}.f-chip button:active{background:var(--pdiv)}
+.f-chip.f-cnt{justify-content:center;min-width:32px;margin:10px 0 6px 2px;padding:0 10px;font-weight:400;color:var(--text-fg-faint)}   /* the card count: always there, left of the chips, which scroll beside it */
 .f-chip.ex{color:rgb(var(--ctp-red));border-color:rgb(var(--ctp-red))}
 #srl{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;overscroll-behavior-y:contain}
 #srl::-webkit-scrollbar{display:none}

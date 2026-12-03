@@ -866,7 +866,7 @@ class Feed(val rs: Rs) {
 
     /** the decks at once (they need no reading); the tags once the index is built (started here, so it's ready for the first search) */
     fun searchTrees() {
-        web.strees(JSONObject().put("d", SearchIndex.deckTree(rs.deck)).toString())
+        web.strees(JSONObject().put("d", SearchIndex.deckTree(rs.deck)).put("c", rs.deck.notes.sumOf { it.ords.size }).toString())
         searchWork(-1) {
             val t = indexed().tagTree()
             main.post { web.strees(JSONObject().put("t", t).toString()) }
@@ -906,11 +906,12 @@ class Feed(val rs: Rs) {
             }
             val out = x.run(query, keep).map { d.notes[it] }.sortedBy { it.id }
             val page = hitPage(out, 0)
+            val cards = out.sumOf { it.ords.size }
             main.post {
                 if (hitSeq != seq) return@post
                 hits = out
                 hitAt = page.length()
-                web.sres(JSONObject().put("seq", seq).put("n", out.size).put("list", page).put("more", hitAt < out.size).toString())
+                web.sres(JSONObject().put("seq", seq).put("n", out.size).put("c", cards).put("list", page).put("more", hitAt < out.size).toString())
             }
         }
     }
