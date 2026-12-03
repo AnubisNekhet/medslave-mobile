@@ -137,11 +137,12 @@ class MainActivity : ComponentActivity() {
                     if (rs.heatOpen) pizza.kulhad.medslave.ui.HeatPanel(rs)
                     if (rs.settingsOpen) SettingsPanel(rs)
                     if (rs.progressOpen) ProgressPanel(rs)
+                    if (rs.reelsFeed.open) pizza.kulhad.medslave.ui.PicksPanel(rs, rs.reelsFeed)
+                    if (rs.searchPicks.open) pizza.kulhad.medslave.ui.PicksPanel(rs, rs.searchPicks)
                     Sheets(rs)
                     if (rs.tutorial) Tutorial(rs)
                     pizza.kulhad.medslave.ui.Tour(rs) // the app tour (over the app, under dialogs)
                     if (rs.addDeck) AddDeck(rs)
-                    if (rs.feed.pickOpen) pizza.kulhad.medslave.ui.FilterPick(rs)
                     rs.importTypes?.let { ImportPanel(rs, it) }
                     rs.deckChange?.let { pizza.kulhad.medslave.ui.ChangePanel(rs, it) }
                     if (rs.importing) pizza.kulhad.medslave.ui.ImportProgress(rs)
@@ -169,6 +170,8 @@ class MainActivity : ComponentActivity() {
                     rs.settingsOpen = false
                     rs.progressOpen = false
                 }
+                BackHandler(rs.reelsFeed.open) { rs.reelsFeed.close() }
+                BackHandler(rs.searchPicks.open) { rs.searchPicks.close() }
                 BackHandler(rs.reels.sheet != null) { if (rs.reels.qr) rs.reels.qr = false else rs.reels.close() }
                 BackHandler(rs.tutorial) { rs.tutorial = false }
                 BackHandler(rs.importTypes != null || rs.deckChange != null || rs.importing) { rs.importCancel() }
@@ -196,6 +199,7 @@ class MainActivity : ComponentActivity() {
             rs.study &&
             rs.cur != null &&
             !rs.progressOpen &&
+            !rs.reelsFeed.open &&
             !rs.settingsOpen &&
             rs.dialog == null &&
             rs.noteFor == null &&

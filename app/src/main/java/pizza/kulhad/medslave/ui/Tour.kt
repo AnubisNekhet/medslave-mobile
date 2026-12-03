@@ -76,7 +76,7 @@ private fun tourSteps(rs: Rs, part: String): List<TStep> {
             TStep("menu.pager", "Swipe sideways for your other decks.", 's'),
             TStep("menu.all", if (rs.deck.parts.size > 1) "Study every card in this deck, or in all of them." else "Study every card in your deck."),
             TStep("menu.subject", "Tap a subject to start it" + (if (reels) " as reels" else "") + "." + (if (kids) " ⌄ picks a subdeck." else "")),
-            TStep("menu.gear", "Settings: decks, progress, feed filters and how things look.", round = true),
+            TStep("menu.gear", "Settings: decks, progress, the feed and how things look.", round = true),
             TStep("bar.home", "Home is your feed.", round = true),
             TStep("bar.reels", "Reels picks up where you left off.", round = true)
         )
@@ -87,7 +87,7 @@ private fun tourSteps(rs: Rs, part: String): List<TStep> {
             TStep("feed.heat", "Your daily cards. Tap a day for its count, and keep the streak going."),
             TStep("feed.more", "⋯ › Hide keeps a card out of your feed and reels; Block hides everything that account posts.", round = true),
             TStep("feed.acc", "Tap an account for its profile. Follow it for the Following filter."),
-            TStep("bar.home", "Hold Home to switch feed filters.", 'h', round = true)
+            TStep("bar.home", "Hold Home to choose what plays in Reels.", 'h', round = true)
         )
     }
     return l.filter { it.key in rs.tourRects }

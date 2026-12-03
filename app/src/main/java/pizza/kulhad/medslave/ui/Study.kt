@@ -327,10 +327,20 @@ private fun Footer(rs: Rs, reels: Boolean) {
                 rs.home()
                 rs.tab = "menu"
             }
-            IconBtn(Ic.HOME, Modifier.size(51.dp, 42.dp), size = 24.dp, plain = true) {
-                rs.home()
-                rs.tab = "feed"
-            }
+            /* home; a long press (with a buzz) opens the reels feed, as on the home bar */
+            Box(
+                Modifier.size(51.dp, 42.dp).press(
+                    shape = RoundedCornerShape(8.dp),
+                    onLong = {
+                        rs.reels.buzz()
+                        rs.reelsFeed.show()
+                    }
+                ) {
+                    rs.home()
+                    rs.tab = "feed"
+                },
+                contentAlignment = Alignment.Center
+            ) { Icon(Ic.HOME, 24.dp, P.text, 2.2f) }
             IconBtn(Ic.PIE, Modifier.size(51.dp, 42.dp), size = 24.dp, plain = true) { rs.progressOpen = true }
         }
         return
@@ -364,7 +374,7 @@ private fun FinCard(rs: Rs, f: pizza.kulhad.medslave.Fin) {
             Txt("You’ve been through all ${f.count} cards in ${f.name}" + (if (f.wr > 0) ", and went back over ${f.wr} you missed" else "") + ".", align = TextAlign.Center, lh = 22.sp)
             if (f.filtered > 0) {
                 Txt(
-                    "%,d more card%s hidden by the feed filter (Settings › Reviewing › Feed filter in reels).".format(f.filtered, if (f.filtered == 1) " was" else "s were"),
+                    "%,d more card%s hidden by the reels feed (long press the home button).".format(f.filtered, if (f.filtered == 1) " was" else "s were"),
                     size = 13.6.sp,
                     color = P.faint,
                     align = TextAlign.Center,

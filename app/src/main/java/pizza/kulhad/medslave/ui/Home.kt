@@ -284,16 +284,16 @@ fun NavBar(rs: Rs, current: String) {
             if (rs.study) rs.home()
             rs.tab = "menu"
         }
-        /* Home: a long press (with a buzz) picks a feed filter */
+        /* Home: a long press (with a buzz) opens the reels feed */
         item(Ic.HOME, current == "feed", tk = "bar.home", long = {
             rs.reels.buzz()
-            rs.feed.pickOpen = true
+            rs.reelsFeed.show()
         }) {
             if (rs.study) rs.home()
             rs.tab = "feed"
             if (current == "feed") rs.feed.web.top()
         }
-        /* Reels: with a feed filter on, its set (Rs.reelsGo); otherwise back to the last card reviewed, the first time All decks */
+        /* Reels: back to the last card reviewed (Rs.reelsGo), the first time All decks */
         item(Ic.REELS, current == "reels", tk = "bar.reels", enabled = current == "reels" || !rs.deck.empty) { if (current != "reels") rs.reelsGo() }
     }
 }

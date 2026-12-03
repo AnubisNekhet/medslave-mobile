@@ -33,16 +33,16 @@ import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** a pass's queue entry: a note (its ordinal picked when it comes up), or a missed card coming back (rq), or the card held over from a
- deck picked under a feed filter (pin: shown once at the start, not saved as the place) */
+/** a pass's queue entry: a note (its ordinal picked when it comes up), or a missed card coming back (rq), or the card that was up when the
+ reels feed changed (pin: shown once at the start, not saved as the place) */
 class Item(val n: Note, val rq: Boolean, val o: Int = 0, val pin: Boolean = false) {
     var song: String? = null // the song its reel played (Reels.key), played again when it's come back to
 }
-class Session(val notes: List<Note>, val name: String, val key: String, val q: MutableList<Item>, var i: Int, var ri: Int, var first: Int?) {
+class Session(val notes: List<Note>, val name: String, val key: String, val place: String, val q: MutableList<Item>, var i: Int, var ri: Int, var first: Int?) {
     var wr = 0
 }
 class Cur(val item: Item, val n: Note, val o: Int, val again: Boolean, val json: String)
-class Fin(val name: String, val count: Int, val wr: Int, val filtered: Int = 0) // filtered: cards the feed filter skipped (Feed filter in reels)
+class Fin(val name: String, val count: Int, val wr: Int, val filtered: Int = 0) // filtered: cards the reels feed skipped
 class Dlg(val text: String, val ok: String = "OK", val cancel: Boolean = false, val danger: Boolean = false, val onOk: () -> Unit = {})
 
 /** the leaving card's picture. top: where its first row sits in the stage (px) — after a Reels drag only the card part is kept, from there */
@@ -61,6 +61,9 @@ class Rs(val ctx: Context) {
     val web = CardWeb(ctx)
     val reels = Reels(this)
     val feed = Feed(this)
+    val shelf = PickShelf(this)
+    val reelsFeed = ReelsFeed(this)
+    val searchPicks = SearchPicks(this)
     val updater = Updater(this) // a newer release on GitHub (checked as the app starts)
     var dark = true
 
@@ -187,7 +190,7 @@ class Rs(val ctx: Context) {
     private fun remember() {
         val s = S ?: return
         val c = cur ?: return
-        store.mapSet(LK, s.key, JSONObject().put("n", c.n.id).put("o", c.o))
+        store.mapSet(LK, s.place, JSONObject().put("n", c.n.id).put("o", c.o))
     }
 
     /** the card on show got a song: kept on its queue entry, and with the saved place so resuming there plays it again */
@@ -195,7 +198,22 @@ class Rs(val ctx: Context) {
         val s = S ?: return
         val c = cur ?: return
         c.item.song = k
-        if (!c.item.rq && !c.item.pin) store.mapSet(LK, s.key, JSONObject().put("n", c.n.id).put("o", c.o).put("s", k))
+        if (c.item.pin) {
+            savePin(s.place, c.item.n.id, c.o, k)
+        } else if (!c.item.rq) {
+            store.mapSet(LK, s.place, JSONObject().put("n", c.n.id).put("o", c.o).put("s", k))
+        }
+    }
+
+    /* the card pinned in front of a changed reels feed's pass, kept as the place until the pass's own first card takes over */
+    private fun savePin(place: String, id: Long, o: Int, song: String?) {
+        store.mapSet(LK, place, JSONObject().put("pin", JSONArray().put(id).put(o)).put("s", song ?: ""))
+    }
+    private fun pinOf(place: String, notes: List<Note>): Item? {
+        val j = store.obj(LK).optJSONObject(place) ?: return null
+        val p = j.optJSONArray("pin") ?: return null
+        val n = notes.find { it.id == p.optLong(0) } ?: return null
+        return p.optInt(1).takeIf { it in n.ords }?.let { o -> Item(n, false, o, pin = true).also { it.song = j.optString("s").ifEmpty { null } } }
     }
     private fun saveAgain() {
         val s = S ?: return
@@ -204,7 +222,7 @@ class Rs(val ctx: Context) {
             val x = s.q[j]
             if (x.rq) l.put(JSONArray().put(x.n.id).put(x.o).put(j - s.ri))
         }
-        store.mapSet(AGK, s.key, if (l.length() > 0) l else null)
+        store.mapSet(AGK, s.place, if (l.length() > 0) l else null)
     }
     private fun requeue(c: Cur): Item? {
         val s = S ?: return null
@@ -234,7 +252,7 @@ class Rs(val ctx: Context) {
         val s = S ?: return
         val rq = if (ok) null else requeue(c)
         if (!ok) s.wr++
-        if (set.reels) past.add(Past(s.i, s.ri, fsk, store.obj(LK).opt(s.key), keep(1), rq)) // gone back to, it's answer side up, even if reposted from the question
+        if (set.reels) past.add(Past(s.i, s.ri, fsk, store.obj(LK).opt(s.place), keep(1), rq)) // gone back to, it's answer side up, even if reposted from the question
     }
 
     /** there's a card to go back to (one hidden since it was reviewed is passed over) */
@@ -261,7 +279,7 @@ class Rs(val ctx: Context) {
             s.i = p.i - 1
             s.ri = p.ri
             fsk = p.fsk
-            store.mapSet(LK, s.key, p.place)
+            store.mapSet(LK, s.place, p.place)
             next(-1)
         }
         return true
@@ -280,39 +298,46 @@ class Rs(val ctx: Context) {
     }
 
     /* ---------------------------------------------------------------- study (deck.js) */
+    /** a deck picked from the menu: studied, and in Reels Mode it's the reels feed from now on */
     fun go(n: Node) {
-        /* Reels Mode with a feed filter on: a deck with nothing in the filter isn't opened; one that has is played (only its cards the
-           filter lets through) until the person leaves for another view */
-        val f = feed.reelsFilter()
-        val notes = deck.notesFor(n)
-        if (f != null && notes.none(f)) {
-            dialog = Dlg("“${n.name}” isn’t in the feed filter “${feed.activeName() ?: "Filter"}”.")
-            return
+        if (set.reels) {
+            reelsFeed.pick(n)
+            feed.sync()
         }
-        held = null
+        open(n)
+    }
+
+    private fun open(n: Node) {
         picker = null
         study = true
         store.set(RK, n.ps)
-        begin(notes, n.name, n.ps)
+        begin(deck.notesFor(n), n.name, n.ps)
     }
 
-    /** a deck picked under a feed filter, left for another view: the card that was up, shown first when Reels opens the filter's set */
-    private var held: Item? = null
+    /** the home bar's Reels: back to the deck reviewed last (the one picked from the menu, or All decks after a change in the reels feed
+     popup), the first time All decks */
+    fun reelsGo() = open(recent() ?: deck.all)
 
-    /** the home bar's Reels: with a feed filter on, every deck's cards the filter lets through (starting with a held card); otherwise the
-     last deck reviewed */
-    fun reelsGo() {
-        if (feed.reelsFilter() == null) return go(recent() ?: deck.all)
-        val h = held
-        held = null
-        picker = null
-        study = true
-        begin(deck.notesFor(deck.all), deck.all.name, deck.all.ps, pin = h)
-    }
-
-    /** back from a profile opened from Reels: the same session goes on, nothing held */
-    fun unhold() {
-        held = null
+    /** the reels feed popup closed with something changed: Reels goes on with every deck's cards the new feed lets through, the card that
+     was up first if it's still in */
+    fun reelsChanged() {
+        val f = reelsFeed.predicate()
+        if (f != null && deck.notes.none(f)) {
+            dialog = Dlg("Nothing matches the reels feed.")
+            return
+        }
+        store.set(RK, deck.all.ps)
+        if (!study) {
+            /* changed from the Menu or the feed: Reels starts on it when it's next opened */
+            S = null
+            cur = null
+            fin = null
+            return
+        }
+        val s = S
+        val c = cur
+        val pin = if (s != null && c != null && f?.invoke(c.n) != false) Item(c.n, false, c.o, pin = true).also { it.song = c.item.song } else null
+        begin(deck.notesFor(deck.all), deck.all.name, deck.all.ps, pin = pin)
     }
 
     /** the home bar's middle button: back to the last card reviewed, in the deck it was in */
@@ -352,7 +377,8 @@ class Rs(val ctx: Context) {
         !feed.storyOpen &&
         !feed.profileOpen &&
         !feed.searchOpen &&
-        !feed.pickOpen &&
+        !reelsFeed.open &&
+        !searchPicks.open &&
         !tutorial &&
         reels.sheet == null &&
         !progressOpen &&
@@ -373,12 +399,11 @@ class Rs(val ctx: Context) {
         }
     }
 
-    /** the feed filter for this session (Reels Mode, a filter on), only when the deck opened has cards it lets through: a deck or subject outside
-     the filter plays in full instead of looking finished. rfName: its name (the Progress popup) */
+    /** the reels feed for this session (Reels Mode, one set), only when the deck opened has cards it lets through: a deck or subject outside
+     it plays in full instead of looking finished. rfName: its name (the Progress popup) */
     var rf: ((Note) -> Boolean)? = null
         private set
-    var rfName: String? = null
-        private set
+    val rfName: String? get() = rf?.let { reelsFeed.name() }
 
     /* the next card's fields, read on another thread while this one is up, so next() needn't wait on the database on the main thread */
     private val pre = Executors.newSingleThreadExecutor()
@@ -390,29 +415,32 @@ class Rs(val ctx: Context) {
         if (ahead.size > 8) ahead.clear() // left over from cards that were skipped
         if (!ahead.containsKey(n)) pre.execute { if (S === s) ahead.putIfAbsent(n, DeckStore.noteJson(ctx, n)) }
     }
-    private var fsk = 0 // cards the filter skipped this session (the end card says so)
+    private var fsk = 0 // cards the reels feed skipped this session (the end card says so)
     fun begin(notes: List<Note>, name: String, key: String, resume: Boolean = true, pin: Item? = null) {
-        rf = feed.reelsFilter()?.takeIf { f -> notes.any(f) }
-        rfName = rf?.let { feed.activeName() }
+        rf = reelsFeed.predicate()?.takeIf { f -> notes.any(f) }
         fsk = 0
         ahead.clear()
         past.clear()
         kept.clear()
-        val sv = if (resume) lastOf(key) else null
+        /* Reels Mode keeps one place, not one per deck */
+        val place = if (set.reels) REELAT else key
+        if (set.reels) store.reelsPlace("$key ${reelsFeed.signature()}", key)
+        val first = pin ?: if (resume) pinOf(place, notes) else null
+        val sv = if (resume) lastOf(place) else null
         val p = if (set.ordered) {
             Order.planOrdered(notes, sv)
         } else {
-            val seed = if (resume) store.obj(OK).optString(key, "").ifEmpty { null } else null
-            Order.planPass(notes, seed, sv, last).also { if (it.seed != seed) store.mapSet(OK, key, it.seed) }
+            val seed = if (resume) store.obj(OK).optString(place, "").ifEmpty { null } else null
+            Order.planPass(notes, seed, sv, last).also { if (it.seed != seed) store.mapSet(OK, place, it.seed) }
         }
-        val s = Session(notes, name, key, p.q.map { Item(it, false) }.toMutableList(), p.start - 1, p.start, p.first)
+        val s = Session(notes, name, key, place, p.q.map { Item(it, false) }.toMutableList(), p.start - 1, p.start, p.first)
         S = s
         if (resume) {
             /* the saved card again: its song too (read before next() writes the place afresh) */
             s.q.getOrNull(p.start)?.takeIf { sv != null && it.n.id == sv.first && p.first == sv.second }?.let { x ->
-                x.song = store.obj(LK).optJSONObject(key)?.optString("s")?.ifEmpty { null }
+                x.song = store.obj(LK).optJSONObject(place)?.optString("s")?.ifEmpty { null }
             }
-            val ag = store.obj(AGK).optJSONArray(key)
+            val ag = store.obj(AGK).optJSONArray(place)
             if (ag != null && ag.length() > 0) {
                 val by = notes.associateBy { it.id }
                 for (i in 0 until ag.length()) {
@@ -423,9 +451,12 @@ class Rs(val ctx: Context) {
                 }
             }
         } else {
-            store.mapSet(AGK, key, null)
+            store.mapSet(AGK, place, null)
         }
-        if (pin != null) s.q.add(minOf(s.q.size, p.start), pin)
+        if (first != null) {
+            s.q.add(minOf(s.q.size, p.start), first)
+            savePin(place, first.n.id, first.o, first.song)
+        }
         fin = null
         progressOpen = false
         next()
@@ -448,7 +479,7 @@ class Rs(val ctx: Context) {
             if (!it.pin && rf?.invoke(it.n) == false) {
                 if (!it.rq) fsk++
                 continue
-            } // Reels Mode with a feed filter on: only what the filter lets through
+            } // Reels Mode with a reels feed set: only what it lets through
             break
         }
         val n = it.n
@@ -483,11 +514,11 @@ class Rs(val ctx: Context) {
         ghost = null
         leaving = false
         s.q.lastOrNull()?.let { last = it.n }
-        store.mapSet(AGK, s.key, null)
+        store.mapSet(AGK, s.place, null)
         cur = null
         stage = 0
-        store.mapSet(LK, s.key, null)
-        if (!set.ordered) store.mapSet(OK, s.key, Order.planPass(s.notes, null, null, last).seed)
+        store.mapSet(LK, s.place, null)
+        if (!set.ordered) store.mapSet(OK, s.place, Order.planPass(s.notes, null, null, last).seed)
         progressOpen = false
         fin = Fin(s.name, s.q.count { !it.rq && !it.pin } - fsk, s.wr, fsk)
         web.clear()
@@ -499,10 +530,6 @@ class Rs(val ctx: Context) {
         begin(s.notes, s.name, s.key, false)
     }
     fun home() {
-        /* leaving a deck picked under a feed filter: hold its card for when Reels opens the filter's set (that set resumes on its own) */
-        val s = S
-        val c = cur
-        if (study && s != null && c != null && s.key != deck.all.ps && feed.reelsFilter() != null) held = Item(c.n, false, c.o, pin = true).also { it.song = c.item.song }
         study = false
         reels.sheet = null
         reels.onCard()
@@ -831,6 +858,8 @@ class Rs(val ctx: Context) {
             store.replaceAll(m.mapValues { it.value as String })
             deck.parts.singleOrNull()?.let { store.prefixProgress(it.id) } // a backup from before several decks: fitted to the one deck
             set.load()
+            shelf.load()
+            reelsFeed.load()
             last = null
             S = null
             cur = null
@@ -995,7 +1024,6 @@ class Rs(val ctx: Context) {
             S = null
             cur = null
             fin = null
-            held = null
             ahead.clear()
             study = false
             busy = false

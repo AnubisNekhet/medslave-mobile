@@ -41,7 +41,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -83,13 +82,13 @@ import pizza.kulhad.medslave.THEMES
 /* ---------------------------------------------------------------- settings (#sp): a menu of Appearance, Reviewing, Data */
 @Composable
 fun SettingsPanel(rs: Rs) {
-    val names = mapOf("ap" to "Appearance", "rv" to "Reviewing", "fd" to "Feed", "mp" to "Music Playlist", "hd" to "Hidden cards", "hs" to "Hidden subjects", "ff" to "Feed filters", "dk" to "Decks", "up" to "Updates", "pg" to "Progress")
+    val names = mapOf("ap" to "Appearance", "rv" to "Reviewing", "fd" to "Feed", "mp" to "Music Playlist", "hd" to "Hidden cards", "hs" to "Hidden subjects", "dk" to "Decks", "up" to "Updates", "pg" to "Progress")
     androidx.activity.compose.BackHandler(rs.settingsSec != null) { rs.settingsSec = upOf(rs.settingsSec) }
     Popup({ SettingsTitle(rs, names) }, { rs.settingsOpen = false }) { SettingsBody(rs, names) }
 }
 
 /** where a settings section's back goes: Feed's lists back to Feed, the rest to the menu */
-private fun upOf(sec: String?) = if (sec == "hd" || sec == "hs" || sec == "ff") "fd" else null
+private fun upOf(sec: String?) = if (sec == "hd" || sec == "hs") "fd" else null
 
 @Composable
 private fun SettingsTitle(rs: Rs, names: Map<String, String>, size: androidx.compose.ui.unit.TextUnit = 16.sp) {
@@ -123,7 +122,13 @@ private fun SettingsBody(rs: Rs, names: Map<String, String>) {
                 }
                 "fd" -> {
                     rs.feed.hiddenTick // the counts follow the lists
-                    SecRow(rs, names, 0, "ff", Ic.FILTER, rs.feed.filters.size)
+                    Row2("Use reels filter", if (rs.set.feedreels) "Posts and stories follow the reels feed (long press Home)" else "Posts and stories come from all decks") {
+                        Switch(rs.set.feedreels) {
+                            rs.set.feedreels = it
+                            rs.set.save()
+                            rs.feed.sync()
+                        }
+                    }
                     SecRow(rs, names, 1, "hd", Ic.STOP, rs.feed.hidden().size)
                     SecRow(rs, names, 2, "hs", Ic.BAN, rs.feed.hiddenSubjects().size)
                 }
@@ -189,7 +194,6 @@ private fun SettingsBody(rs: Rs, names: Map<String, String>) {
                 }
                 "hd" -> HiddenSec(rs)
                 "hs" -> HiddenSubjSec(rs)
-                "ff" -> FiltersSec(rs)
                 "dk" -> DecksSec(rs)
                 "up" -> UpdatesSec(rs)
                 "pg" -> ProgressSec(rs)
@@ -237,37 +241,9 @@ private fun SecRow(rs: Rs, names: Map<String, String>, i: Int, k: String, ic: St
     }
 }
 
-/** Settings › Feed › Feed filters: None and each filter (tap one to turn it on; a check marks the one that's on), the pencil edits one,
- × deletes it; Add a filter. a filter is a name and the decks the feed draws from while it's on */
+/** a preset's row in the reels feed popup: a check marks the one that's on, × deletes it */
 @Composable
-private fun FiltersSec(rs: Rs) {
-    val f = rs.feed
-    var editing by remember { mutableStateOf<pizza.kulhad.medslave.Feed.Filter?>(null) }
-    var adding by remember { mutableStateOf(false) }
-    Txt("With a filter on, the feed’s posts and stories come only from its subjects. Long press Home to switch filters.", size = 13.6.sp, color = P.faint, modifier = Modifier.padding(vertical = 6.dp))
-    FilterRow(0, "None", "Every deck", noFilter(f)) { f.useFilter(null) }
-    FilterRow(1, "Following", "Only accounts you follow", f.active == pizza.kulhad.medslave.FOLLOW_ID) { f.useFilter(pizza.kulhad.medslave.FOLLOW_ID) }
-    f.filters.forEachIndexed { i, x ->
-        FilterRow(i + 2, x.name, null, f.active == x.id, { editing = x }, { f.dropFilter(x.id) }) { f.useFilter(x.id) }
-    }
-    Btn("Add a filter", Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp), p = true, h = 38.dp, size = 14.4.sp, enabled = rs.deck.parts.isNotEmpty()) { adding = true }
-    if (rs.deck.parts.isEmpty()) Txt("Add a deck first (Settings › Decks).", size = 12.8.sp, color = P.faint)
-    if (adding) FilterEdit(rs, null) { adding = false }
-    editing?.let { x -> FilterEdit(rs, x) { editing = null } }
-}
-
-/** no filter on: none chosen, or one that's since been deleted */
-private fun noFilter(f: pizza.kulhad.medslave.Feed) = f.active == null || (f.active != pizza.kulhad.medslave.FOLLOW_ID && f.filters.none { it.id == f.active })
-
-/** a filter's subjects as a line, by main deck ("Deck: A, B · Other deck: all"); decks no longer here are left out */
-fun filterDecks(rs: Rs, x: pizza.kulhad.medslave.Feed.Filter): String =
-    rs.deck.parts.mapNotNull { p ->
-        val s = if (p.id in x.decks) listOf("all") else x.decks.filter { it.startsWith(p.id + "/") }.map { it.substringAfter('/') }
-        if (s.isEmpty()) null else "${p.name}: ${s.joinToString(", ")}"
-    }.joinToString(" · ").ifEmpty { "Nothing of it is here" }
-
-@Composable
-private fun FilterRow(i: Int, name: String, sub: String?, on: Boolean, edit: (() -> Unit)? = null, drop: (() -> Unit)? = null, pick: () -> Unit) {
+internal fun PresetRow(i: Int, name: String, sub: String?, on: Boolean, drop: (() -> Unit)? = null, pick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().then(if (i > 0) Modifier.dashedBottom(P.divider, top = true) else Modifier).press(shape = RoundedCornerShape(10.dp), onClick = pick).padding(horizontal = 3.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -278,90 +254,7 @@ private fun FilterRow(i: Int, name: String, sub: String?, on: Boolean, edit: (()
             Txt(name, size = 14.4.sp, bold = on, lines = 1)
             sub?.let { Txt(it, size = 12.sp, color = P.faint, lines = 2) }
         }
-        if (edit != null) Box(Modifier.size(32.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable(onClick = edit), contentAlignment = Alignment.Center) { Txt("✎", size = 16.sp, color = P.faint) }
         if (drop != null) Box(Modifier.size(32.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable(onClick = drop), contentAlignment = Alignment.Center) { Txt("×", size = 20.sp, color = P.faint) }
-    }
-}
-
-/** a new filter or one being edited: a name, then a page per main deck (swiped sideways, dots and its name on top) with a switch for all of
- it and one per subject (its first subdecks). entries are "<deck id>/<subject>" */
-@Composable
-private fun FilterEdit(rs: Rs, x: pizza.kulhad.medslave.Feed.Filter?, close: () -> Unit) {
-    var name by remember { mutableStateOf(x?.name ?: "") }
-    val parts = rs.deck.parts
-    /* an older filter's whole deck becomes each of its subjects */
-    val on = remember {
-        androidx.compose.runtime.mutableStateListOf<String>().apply {
-            x?.decks?.forEach { k ->
-                if ('/' in k) add(k) else parts.find { it.id == k }?.let { p -> addAll(p.tree.subjects.map { "${p.id}/${it.name}" }) }
-            }
-        }
-    }
-    androidx.compose.ui.window.Dialog(close, androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
-        Column(
-            Modifier.padding(horizontal = 16.dp).widthIn(max = 560.dp).fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(P.card).border(1.dp, P.border, RoundedCornerShape(8.dp)).padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Txt(if (x != null) "Edit filter" else "Add a filter", bold = true)
-            Field(name, { name = it }, "Name", Modifier.fillMaxWidth())
-            val st = androidx.compose.foundation.pager.rememberPagerState { parts.size }
-            if (parts.size > 1) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                    parts.indices.forEach { i ->
-                        val cur = i == st.currentPage
-                        Box(Modifier.padding(horizontal = 3.dp).size(if (cur) 7.dp else 6.dp).clip(androidx.compose.foundation.shape.CircleShape).background(if (cur) P.text else P.border))
-                    }
-                }
-            }
-            Txt(parts.getOrNull(st.currentPage)?.name ?: "", size = 14.4.sp, bold = true, lines = 1, align = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth())
-            androidx.compose.foundation.pager.HorizontalPager(st, Modifier.fillMaxWidth().height(300.dp), pageSpacing = 16.dp, verticalAlignment = Alignment.Top) { i ->
-                val p = parts[i]
-                val keys = p.tree.subjects.map { "${p.id}/${it.name}" }
-                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                    Row2("All of ${p.name}", labelColor = P.accent) { Switch(keys.isNotEmpty() && keys.all { it in on }) { v -> if (v) keys.forEach { k -> if (k !in on) on.add(k) } else on.removeAll(keys) } }
-                    p.tree.subjects.forEach { s ->
-                        val k = "${p.id}/${s.name}"
-                        Row2(s.name) { Switch(k in on) { v -> if (v) on.add(k) else on.remove(k) } }
-                    }
-                }
-            }
-            Row(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Btn("Cancel", h = 36.dp, size = 14.4.sp, pad = 16.dp, onClick = close)
-                Btn(if (x != null) "Save" else "Add", p = true, h = 36.dp, size = 14.4.sp, pad = 16.dp, enabled = on.isNotEmpty()) {
-                    rs.feed.putFilter(x?.id, name.ifBlank { on.map { it.substringAfter('/') }.distinct().let { l -> l.take(3).joinToString(" + ") + if (l.size > 3) " +${l.size - 3}" else "" } }, on.toList())
-                    close()
-                }
-            }
-        }
-    }
-}
-
-/** Home's long press: pick a feed filter (or none). managing them is in Settings › Feed › Feed filters */
-@Composable
-fun FilterPick(rs: Rs) {
-    val f = rs.feed
-    val close = { f.pickOpen = false }
-    androidx.compose.ui.window.Dialog(close, androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
-        Column(Modifier.padding(horizontal = 16.dp).widthIn(max = 480.dp).fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(P.card).border(1.dp, P.border, RoundedCornerShape(8.dp)).padding(horizontal = 16.dp, vertical = 14.dp)) {
-            Txt("Feed filter", bold = true, modifier = Modifier.padding(bottom = 6.dp))
-            Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
-                FilterRow(0, "None", "Every deck", noFilter(f)) {
-                    f.useFilter(null)
-                    close()
-                }
-                FilterRow(1, "Following", "Only accounts you follow", f.active == pizza.kulhad.medslave.FOLLOW_ID) {
-                    f.useFilter(pizza.kulhad.medslave.FOLLOW_ID)
-                    close()
-                }
-                f.filters.forEachIndexed { i, x ->
-                    FilterRow(i + 2, x.name, null, f.active == x.id) {
-                        f.useFilter(x.id)
-                        close()
-                    }
-                }
-            }
-            if (f.filters.isEmpty()) Txt("Make your own in Settings › Feed › Feed filters.", size = 12.8.sp, color = P.faint, modifier = Modifier.padding(top = 6.dp))
-        }
     }
 }
 
@@ -890,7 +783,7 @@ private fun ProgressSec(rs: Rs) {
 @Composable
 fun ProgressPanel(rs: Rs) {
     val s = rs.S ?: return run { rs.progressOpen = false }
-    // with a feed filter on in reels, only the cards it lets through count
+    // with a reels feed set, only the cards it lets through count
     val f = rs.rf
     val tot = if (f == null) s.q.size else s.q.count { f(it.n) }
     val done = when {
@@ -935,10 +828,10 @@ fun ProgressPanel(rs: Rs) {
             }
             val note = androidx.compose.ui.text.buildAnnotatedString {
                 val acc = androidx.compose.ui.text.SpanStyle(color = P.text)
-                append("You can change the current deck in feed by either ")
-                withStyle(acc) { append("changing your feed filter (long press the home button)") }
+                append("You can change what plays in reels by either ")
+                withStyle(acc) { append("changing your reels feed (long press the home button)") }
                 append(" or ")
-                withStyle(acc) { append("select a deck in the deck picker") }
+                withStyle(acc) { append("selecting a deck in the deck picker") }
                 append(".")
             }
             androidx.compose.foundation.text.BasicText(

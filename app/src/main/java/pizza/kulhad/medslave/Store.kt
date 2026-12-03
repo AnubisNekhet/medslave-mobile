@@ -19,9 +19,14 @@ const val SEEN = "medslave:seen"
 const val TOUR = "medslave:tour" // the app tour's parts seen {"menu": 1, "feed": 1} (ui/Tour.kt)
 const val HIDDEN = "medslave:hidden" // hidden cards [[note id, ordinal, text, deck path], …] (a post's menu › Hide)
 const val HIDSUB = "medslave:hiddenSubjects" // hidden subjects [[subject name, the handle blocked for it], …] (Block on an account)
-const val FILTERS = "medslave:filters" // feed filters [{id, name, decks: [deck folder ids]}] (Settings › Feed › Feed filters)
+const val FILTERS = "medslave:filters" // the old feed filters, turned into reels feed presets when found (ReelsFeed.load)
 const val FOLLOWING = "medslave:following" // the accounts followed (their handles; a profile's Follow button)
-const val FACTIVE = "medslave:filter" // the feed filter that's on (its id; none: no filter)
+const val FACTIVE = "medslave:filter" // the old feed filter that was on
+const val REELFEED = "medslave:reelsfeed" // the reels feed {preset: following or a saved preset's id, or none (custom), d: {deck key: 1 on, 2 excluded}, t: {tag: …}}
+const val REELPRE = "medslave:reelpresets" // presets saved from the reels feed [{id, name, d, t}] (its +)
+const val REELPIN = "medslave:reelpins" // the reels feed popup's pinned rows ["d\n<deck key>" | "t\n<tag key>"]
+const val REELAT = "0/reels" // Reels Mode's one saved place: its key in LK, OK and AGK (no deck's id is 0, so no deck's progress takes it along)
+const val REELSIG = "0/reels:sig" // in OK: what that place belongs to (the deck and the reels feed)
 const val SAVED = "medslave:saved" // saved cards [[note id, ordinal], …] (the feed's save button)
 const val PLAYLISTS = "medslave:playlists" // the user's playlists [{name, songs: [[title, artist, preview, art]]}]
 const val VK = "app:version" // the version that last ran (release notes after an update); not medslave:*, so backups neither carry nor wipe it
@@ -71,6 +76,15 @@ class Store(ctx: Context) {
         get(RK)?.let { if (!mine.containsMatchIn(it)) set(RK, "$id/$it") }
     }
 
+    /** Reels Mode keeps one place, for what's playing now (sig: the deck and the reels feed): when that changes, the old one is forgotten.
+     the first time, it takes over the deck's own saved place (from), saved before there was one place */
+    fun reelsPlace(sig: String, from: String) {
+        val was = obj(OK).optString(REELSIG)
+        if (was == sig) return
+        listOf(LK, OK, AGK).forEach { k -> mapSet(k, REELAT, if (was.isEmpty()) obj(k).opt(from) else null) }
+        mapSet(OK, REELSIG, sig)
+    }
+
     /** one deck's saved places, orders and missed cards (keys starting with pre) go */
     fun dropProgressOf(pre: String) {
         listOf(LK, OK, AGK).forEach { k ->
@@ -116,6 +130,7 @@ class Settings(private val st: Store) {
     var fakeload by mutableStateOf(true) // pretend-online waits: post placeholders, comment and refresh delays (Settings › Appearance)
     var mode by mutableStateOf("auto") // light or dark: auto (the phone's) | light | dark (Settings › Appearance › Mode)
     var reels by mutableStateOf(true) // on for a first visit
+    var feedreels by mutableStateOf(false) // the feed's posts and stories follow the reels feed, off by default (Settings › Feed)
     var source by mutableStateOf(false)
     var goff by mutableStateOf(setOf<String>()) // music genres switched off
     var nocom by mutableStateOf(false) // Reels Mode: hide comments (Settings › Appearance)
@@ -143,6 +158,7 @@ class Settings(private val st: Store) {
         fakeload = o.optBoolean("fakeload", true)
         mode = o.optString("mode", "auto").let { if (it in listOf("auto", "light", "dark")) it else "auto" }
         reels = o.optBoolean("reels", true)
+        feedreels = o.optBoolean("feedreels", false)
         source = o.optBoolean("source", false)
         nocom = o.optBoolean("nocom", false)
         tags = o.optBoolean("tags", false)
@@ -158,7 +174,7 @@ class Settings(private val st: Store) {
         st.set(
             SK,
             JSONObject().put("ordered", ordered).put("style", style).put("reveal", reveal).put("theme", theme).put("mode", mode).put("fakeload", fakeload).put("likered", redlike).put("likemiss", likemiss).put("missswipe", missswipe).put("accent", accent)
-                .put("reels", reels).put("source", source).put("nocom", nocom).put("tags", tags).put("volkeys", volkeys).put("exback", hidex).put("clozebtn", clozebtn).put("avatar", avatar).put("srnoprof", srnoprof).put("autoinstall", autoupdate).put("goff", JSONArray(goff.toList())).toString()
+                .put("reels", reels).put("feedreels", feedreels).put("source", source).put("nocom", nocom).put("tags", tags).put("volkeys", volkeys).put("exback", hidex).put("clozebtn", clozebtn).put("avatar", avatar).put("srnoprof", srnoprof).put("autoinstall", autoupdate).put("goff", JSONArray(goff.toList())).toString()
         )
     }
 

@@ -64,6 +64,18 @@ class SearchTest {
     }
 
     @Test fun pickedDecksAndTags() {
+        val dp = listOf("0" to false, "0/Anatomy" to true, "0/Anatomy › Thorax" to false)
+        assertTrue(deckPicked("0/Physiology", dp))
+        assertFalse(deckPicked("0/Anatomy › Abdomen", dp))
+        assertTrue(deckPicked("0/Anatomy › Thorax", dp))
+        assertFalse(deckPicked("1/Anatomy", dp))
+        assertTrue(deckPicked("1/Anatomy", listOf("0" to true)))
+        val tp = listOf("cardio" to false, "cardio::ecg" to true)
+        assertTrue(tagsPicked(listOf("cardio::heart"), tp))
+        assertFalse(tagsPicked(listOf("cardio::heart", "cardio::ecg"), tp))
+        assertFalse(tagsPicked(emptyList(), tp))
+        assertTrue(tagsPicked(emptyList(), listOf("cardio" to true)))
+        assertTrue(tagsPicked(listOf("cardio::ecg::lead"), listOf("cardio" to true, "cardio::ecg" to false)))
         assertTrue(underDeck("0/Anatomy › Thorax", "0"))
         assertTrue(underDeck("0/Anatomy › Thorax", "0/Anatomy"))
         assertFalse(underDeck("0/Anatomy2", "0/Anatomy"))

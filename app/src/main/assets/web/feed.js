@@ -7,8 +7,9 @@
    App.hide(id, o, text, path): a post's menu › Hide. App.block(account): Block (a profile's ⋯ or a post's menu) hides every subject the
    account posts; the app answers with R.blocked(names).
    App.play(song) / App.mute(): the song of whatever post or story is on screen, by "title · artist" ('' for none).
-   The search view: App.srOpen(open), App.search(query, decks, tags, seq) → R.sres, App.smore(seq) → R.sres (more), App.strees() → R.strees */
-const A_=window.App||{more(){},com(){},share(){},story(){},seen(){},imp(){},settings(){},credits(){},refresh(){},profile(){},pmore(){},pfOpen(){},saved(){},save(){},hide(){},note(){},block(){},follow(){},rects(){},play(){},mute(){},srOpen(){},search(){},smore(){},strees(){}};
+   The search view: App.srOpen(open), App.search(query, seq) → R.sres, App.smore(seq) → R.sres (more), App.strees() → R.strees,
+   App.spicker(): the app's filter popup, whose picks come back as chips (R.spicks); App.sunpick(kind, key): a chip's × */
+const A_=window.App||{more(){},com(){},share(){},story(){},seen(){},imp(){},settings(){},credits(){},refresh(){},profile(){},pmore(){},pfOpen(){},saved(){},save(){},hide(){},note(){},block(){},follow(){},rects(){},play(){},mute(){},srOpen(){},search(){},smore(){},strees(){},spicker(){},sunpick(){}};
 const F={acc:[],posts:[],groups:[],wait:false,saved:new Set()};
 function fitX(){document.querySelectorAll('.f-pb').forEach(clip)}   /* face.js calls it after MathJax and after an MCQ's explanation opens: posts re-check their 'more' */
 const ESC=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
@@ -191,7 +192,7 @@ $('#pfs').addEventListener('click',e=>{const b=e.target.closest('.f-hl .f-st');i
 function ringAt(g){const r=$(`${SV.src} .f-st[data-g="${g}"] .f-ring`);if(!r)return null;const b=r.getBoundingClientRect();return b.bottom>0&&b.top<innerHeight?b:null}
 const page=g=>$('#svp').children[g];
 function svBuild(){$('#svp').innerHTML=SV.list.map(g=>{const a=accOf(g.a);return `<section class="f-sg"><div class="f-bars">${g.items.map(()=>'<span class="f-bar"><i></i></span>').join('')}</div>
-<div class="f-sh"><span class="f-sa">${avatar(a)}<span class="f-pn"><span class="f-pnl"><b>${ESC(g.hl?g.t:a.h)}</b>${g.hl?'':`<small>${ESC(g.t)}</small>`}</span><span class="f-sst"></span></span></span><button class="f-sx" aria-label="Close">×</button></div><div class="f-sc"></div></section>`}).join('')}
+<div class="f-shd"><span class="f-sa">${avatar(a)}<span class="f-pn"><span class="f-pnl"><b>${ESC(g.hl?g.t:a.h)}</b>${g.hl?'':`<small>${ESC(g.t)}</small>`}</span><span class="f-sst"></span></span></span><button class="f-sx" aria-label="Close">×</button></div><div class="f-sc"></div></section>`}).join('')}
 function svShow(g,i){const G=SV.list[g];if(!G)return svClose();SV.g=g;SV.i=i;SV.el=0;
  [...$('#svp').children].forEach((s,k)=>{if(k!=g)s.querySelector('.f-sc').innerHTML=''});
  const s=page(g);s.querySelectorAll('.f-bar i').forEach((b,k)=>b.style.width=k<i?'100%':'0');
@@ -276,72 +277,42 @@ function dayHTML(p){const d=new Date(p.day+'T00:00'),y=d.getFullYear(),mo=d.getM
  return `<div class="f-day"><b>${p.c.toLocaleString()}</b><small>card${p.c==1?'':'s'} done</small><div class="f-hm f-dayhm">${monthBlock(ACT,hmMax(ACT),y,mo,new Date(y,mo+1,0).getDate(),p.day)}</div></div>`}
 
 /* ---- the search view (the magnifier right of the logo): slides in over the feed like a profile. the box takes an Anki-style query
-   (Search.kt), as you type; the Decks and Tags buttons open a picker of the decks (with their subjects and subdecks) or the tags (split
-   at ::), collapsible, each row with a three-way switch: tapped, it picks (on), then leaves out (excluded), then lets go (off). setting a
-   row sets everything under it the same; changing a row turns the rows above it off. what's picked shows as chips under the box (the
-   topmost picked row of each branch; × lets it go), after the card count (the hits' cards; all cards with nothing searched). the hits are posts, 10 at a time */
-const SR={on:false,seq:0,list:[],more:false,wait:false,trees:null,by:null,asked:false,st:{d:new Map(),t:new Map()},open:new Set(),last:null},SRE=$('#sr'),SRL=$('#srl');
+   (Search.kt), as you type; its tag button opens the app's filter popup (decks, tags, presets). what's picked there shows as chips
+   under the box (× lets one go), after the card count (the hits' cards; all cards with nothing searched). the hits are posts, 10 at a time */
+const SR={on:false,seq:0,list:[],more:false,wait:false,asked:false,pk:{sig:'',on:false,list:[]},last:null},SRE=$('#sr'),SRL=$('#srl');
 const DICN='<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',TICN='<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>',XICN='<path d="M18 6 6 18"/><path d="m6 6 12 12"/>';
 function srOpen(){if(SR.on)return;SR.on=true;menuClose();SRE.classList.add('on');A_.srOpen(true);void SRE.offsetWidth;SRE.classList.add('in');
- if(!SR.trees&&!SR.asked){SR.asked=true;A_.strees()}if(!SR.last)srHint();chipFade();tune();if(!$('#sq').value)setTimeout(()=>{if(SR.on&&!PK.on)$('#sq').focus()},RM()?0:280)}
-function srClose(now){if(!SR.on)return;SR.on=false;pkClose();menuClose();$('#sq').blur();A_.srOpen(false);SRE.classList.remove('in');const done=()=>{if(!SR.on)SRE.classList.remove('on')};
+ if(!SR.asked){SR.asked=true;A_.strees()}if(!SR.last)srHint();chipFade();tune();if(!$('#sq').value&&!SR.pk.on)setTimeout(()=>{if(SR.on)$('#sq').focus()},RM()?0:280)}
+function srClose(now){if(!SR.on)return;SR.on=false;menuClose();$('#sq').blur();A_.srOpen(false);SRE.classList.remove('in');const done=()=>{if(!SR.on)SRE.classList.remove('on')};
  if(now||RM())done();else setTimeout(done,260);tune()}
-function srHint(){SRL.innerHTML='<div class="f-shint"><b>Search your cards</b>Words, "a phrase", <code>-word</code> to leave one out, <code>or</code>, <code>deck:</code> and <code>tag:</code> (<code>-deck:</code>, <code>-tag:</code> to exclude). The buttons in the box pick decks and tags.</div>'}
-/* the trees: [{n name, k key, c cards, s kids}]; each node gets its parent (p) and is found by key. the decks come at once, the tags
-   once the app has read every card (R.sprog counts that up) */
-function srTrees(j){SR.trees=SR.trees||{d:null,t:null};SR.by=SR.by||{d:new Map(),t:new Map()};
- for(const kd of ['d','t']){if(!j[kd])continue;SR.trees[kd]=j[kd];SR.by[kd]=new Map();const walk=(l,par)=>l.forEach(n=>{n.p=par;SR.by[kd].set(n.k,n);walk(n.s||[],n)});walk(SR.trees[kd],null);
-  for(const k of [...SR.st[kd].keys()])if(!SR.by[kd].has(k))SR.st[kd].delete(k)}
- if(j.t)SR.prog=100;if(j.c!=null){SR.total=j.c;count()}if(PK.on)pkRender();chips()}
+function srHint(){SRL.innerHTML='<div class="f-shint"><b>Search your cards</b>Words, "a phrase", <code>-word</code> to leave one out, <code>or</code>, <code>deck:</code> and <code>tag:</code> (<code>-deck:</code>, <code>-tag:</code> to exclude). The button in the box picks decks and tags.</div>'}
+/* {c: every card} at once, {done} when the app has read every card for searching (R.sprog counts that up) */
+function srTrees(j){if(j.done)SR.prog=100;if(j.c!=null){SR.total=j.c;count()}}
 const waitHTML=()=>SR.err?`<p class="f-pkn">Something went wrong: ${ESC(SR.err)}</p>`:`<div class="f-loadmore"><i class="lg"></i></div><p class="f-pkn f-prog">${SR.prog?`Reading your cards… ${SR.prog}%`:'Reading your cards…'}</p>`;
-const stOf=(kd,k)=>SR.st[kd].get(k)||0;   /* 0 off, 1 on, 2 excluded */
-function setSt(kd,n,v){const m=SR.st[kd],go=x=>{v?m.set(x.k,v):m.delete(x.k);(x.s||[]).forEach(go)};go(n);for(let a=n.p;a;a=a.p)m.delete(a.k)}
-/** the topmost picked rows: [node, state] */
-function picked(kd){const out=[];if(!SR.trees||!SR.trees[kd])return out;const walk=l=>l.forEach(n=>{const v=stOf(kd,n.k);if(v)out.push([n,v]);else walk(n.s||[])});walk(SR.trees[kd]);return out}
-const pathOf=n=>{const l=[];for(let a=n;a;a=a.p)l.unshift(a.n);return l.join(' · ')};
-function chips(){const c=$('#schips'),l=[...picked('d').map(x=>['d',...x]),...picked('t').map(x=>['t',...x])];
- c.innerHTML=l.map(([kd,n,v])=>`<span class="f-chip${v==2?' ex':''}" data-kd="${kd}" data-k="${ESC(n.k)}">${SVG(kd=='d'?DICN:TICN)}<span>${v==2?'-':''}${ESC(kd=='d'?pathOf(n):n.n)}</span><button aria-label="Remove">${SVG(XICN)}</button></span>`).join('');
- c.hidden=!l.length;$('#sdk').classList.toggle('on',SR.st.d.size>0);$('#stg').classList.toggle('on',SR.st.t.size>0);chipFade()}
+function chips(){const c=$('#schips'),l=SR.pk.list;
+ c.innerHTML=l.map(([kd,k,n,v])=>`<span class="f-chip${v==2?' ex':''}" data-kd="${kd}" data-k="${ESC(k)}">${SVG(kd=='t'?TICN:DICN)}<span>${v==2?'-':''}${ESC(n)}</span><button aria-label="Remove">${SVG(XICN)}</button></span>`).join('');
+ c.hidden=!l.length;$('#stg').classList.toggle('on',SR.pk.on);chipFade()}
 function count(){const v=SR.n===undefined?SR.total:SR.n,e=$('#scnt');e.textContent=v==null?'…':v.toLocaleString();e.setAttribute('aria-label',v==null?'Counting cards':`${v} cards`);chipFade()}
 function chipFade(){const c=$('#schips');c.classList.toggle('sl',c.scrollLeft>2);c.classList.toggle('sr',c.scrollLeft+c.clientWidth<c.scrollWidth-2)}
 $('#schips').addEventListener('scroll',chipFade,{passive:true});
-$('#schips').addEventListener('click',e=>{const b=e.target.closest('.f-chip button');if(!b||!SR.by)return;const ch=b.closest('.f-chip'),kd=ch.dataset.kd,n=SR.by[kd].get(ch.dataset.k);if(!n)return;
- setSt(kd,n,0);chips();if(PK.on)pkMarks();srRun()});
-const pickJ=kd=>JSON.stringify(picked(kd).map(([n,v])=>[n.k,v==2]));
-function srRun(){const q=$('#sq').value.trim(),d=pickJ('d'),t=pickJ('t'),key=q+'\n'+d+'\n'+t;if(key===SR.last)return;SR.last=key;SR.seq++;SR.list=[];SR.more=false;SR.wait=false;
- SR.n=!q&&d=='[]'&&t=='[]'?undefined:null;count();
+$('#schips').addEventListener('click',e=>{const b=e.target.closest('.f-chip button');if(!b)return;const ch=b.closest('.f-chip');A_.sunpick(ch.dataset.kd,ch.dataset.k)});
+function srRun(){const q=$('#sq').value.trim(),key=q+'\n'+SR.pk.sig+'\n'+SR.pk.on;if(key===SR.last)return;SR.last=key;SR.seq++;SR.list=[];SR.more=false;SR.wait=false;
+ SR.n=!q&&!SR.pk.on?undefined:null;count();
  if(SR.n===undefined){srHint();return}
- SR.err=null;SRL.innerHTML=SR.prog==100?'<div class="f-loadmore"><i class="lg"></i></div>':waitHTML();SRL.scrollTop=0;A_.search(q,d,t,SR.seq)}
+ SR.err=null;SRL.innerHTML=SR.prog==100?'<div class="f-loadmore"><i class="lg"></i></div>':waitHTML();SRL.scrollTop=0;A_.search(q,SR.seq)}
 let SRT=0;$('#sq').addEventListener('input',()=>{clearTimeout(SRT);SRT=setTimeout(srRun,300)});
 $('#sq').addEventListener('keydown',e=>{if(e.key=='Enter'){e.preventDefault();clearTimeout(SRT);$('#sq').blur();srRun()}});
 SRL.addEventListener('scroll',()=>{if(SR.more&&!SR.wait&&SRL.clientHeight+SRL.scrollTop>SRL.scrollHeight-SRL.clientHeight*1.5){SR.wait=true;A_.smore(SR.seq)}},{passive:true});
 SRL.addEventListener('touchstart',()=>{if(document.activeElement===$('#sq'))$('#sq').blur()},{passive:true});   /* scrolling the hits puts the keyboard away */
-function srRes(j){if(j.err){SR.err=j.err;if(j.seq===SR.seq){SRL.innerHTML=waitHTML();SR.n='–';count()}if(PK.on)pkRender();return}   /* a failure in the app: said, not a spinner left turning */
+function srRes(j){if(j.err){SR.err=j.err;if(j.seq===SR.seq){SRL.innerHTML=waitHTML();SR.n='–';count()}return}   /* a failure in the app: said, not a spinner left turning */
  if(j.seq!==SR.seq)return;
  if(!j.add){SR.n=j.c;count();SR.list=[];SRL.innerHTML=j.n?'<div class="f-posts"></div>':'<p class="f-scount">No cards match</p>';SRL.scrollTop=0}
  j.list.forEach(p=>p.sr=true);   /* a search hit: the bookmark up by the dots, no like / comment / share row, no song */
  const box=SRL.querySelector('.f-posts');if(!box)return;box.querySelector('.f-loadmore')?.remove();const at=SR.list.length;SR.list.push(...j.list);SR.more=!!j.more;SR.wait=false;
  const t=document.createElement('div');t.innerHTML=j.list.map((p,k)=>postHTML(p,'s'+(at+k))).join('')+(SR.more?'<div class="f-loadmore"><i class="lg"></i></div>':'');
  const els=[...t.children];els.forEach(e=>{box.appendChild(e);watch(e)});els.forEach(subs)}
-/* the Decks / Tags picker */
-const PK={on:false,kd:'d'};
-const CHV='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>';   /* Ic.RIGHT (Lucide chevron-right) */
-function pkOpen(kd){PK.kd=kd;PK.on=true;$('#sq').blur();$('#spkt').textContent=kd=='d'?'Decks':'Tags';$('#spk').classList.add('on');
- if(!SR.trees&&!SR.asked){SR.asked=true;A_.strees()}pkRender();$('#spkl').scrollTop=0}
-function pkClose(){if(!PK.on)return;PK.on=false;$('#spk').classList.remove('on')}
-function pkRender(){const l=$('#spkl'),kd=PK.kd;if(!SR.trees||!SR.trees[kd]){l.innerHTML=waitHTML();return}
- const top=SR.trees[kd];if(!top.length){l.innerHTML=`<p class="f-pkn">${kd=='d'?'No decks yet.':'None of your cards have tags.'}</p>`;return}
- const rows=[],walk=(ns,d)=>ns.forEach(n=>{const kids=n.s&&n.s.length,o=SR.open.has(kd+'\n'+n.k);
-  rows.push(`<div class="f-pkr" style="--d:${d}" data-k="${ESC(n.k)}"><button class="f-pkc${kids?'':' e'}${o?' o':''}" aria-label="Open">${CHV}</button><button class="f-pkn2"><span>${ESC(n.n)}</span><span class="f-tri" data-s="${stOf(kd,n.k)}" role="switch"><i></i></span></button></div>`);
-  if(kids&&o)walk(n.s,d+1)});
- walk(top,0);const st=l.scrollTop;l.innerHTML=rows.join('');l.scrollTop=st}
-function pkMarks(){$('#spkl').querySelectorAll('.f-pkr').forEach(r=>{r.querySelector('.f-tri').dataset.s=stOf(PK.kd,r.dataset.k)})}   /* the switches follow without redrawing (so they slide) */
-$('#spkl').addEventListener('click',e=>{const r=e.target.closest('.f-pkr');if(!r||!SR.by)return;const kd=PK.kd,n=SR.by[kd].get(r.dataset.k);if(!n)return;const kids=n.s&&n.s.length;
- if(e.target.closest('.f-tri')||!kids&&e.target.closest('.f-pkn2')){setSt(kd,n,(stOf(kd,n.k)+1)%3);pkMarks();chips();srRun();return}   /* a row without subdecks: its name works the switch too */
- if(!kids)return;const id=kd+'\n'+n.k;SR.open.has(id)?SR.open.delete(id):SR.open.add(id);pkRender()});
-$('#spkx').onclick=pkClose;$('#spk').addEventListener('click',e=>{if(e.target.id=='spk')pkClose()});
-$('#srch').onclick=srOpen;$('#srback').onclick=()=>srClose();$('#srgear').onclick=()=>A_.settings();$('#srwm').onclick=()=>A_.credits();$('#sdk').onclick=()=>pkOpen('d');$('#stg').onclick=()=>pkOpen('t');
-function srReset(){srClose(true);SR.trees=null;SR.by=null;SR.asked=false;SR.st={d:new Map(),t:new Map()};SR.open.clear();SR.last=null;SR.prog=0;SR.err=null;SR.list=[];SR.seq++;SR.n=SR.total=undefined;$('#sq').value='';count();chips();srHint()}   /* a new deck (or filter): the search starts over */
+$('#srch').onclick=srOpen;$('#srback').onclick=()=>srClose();$('#srgear').onclick=()=>A_.settings();$('#srwm').onclick=()=>A_.credits();$('#stg').onclick=()=>{$('#sq').blur();A_.spicker()};
+function srReset(){srClose(true);SR.asked=false;SR.pk={sig:'',on:false,list:[]};SR.last=null;SR.prog=0;SR.err=null;SR.list=[];SR.seq++;SR.n=SR.total=undefined;$('#sq').value='';count();chips();srHint()}   /* a new deck (or filter): the search starts over */
 
 /* ---- the app's calls */
 /* a note added, changed or removed: the posts showing its card are drawn again, a carousel where it was */
@@ -361,7 +332,7 @@ const R={
  posts(l){setTimeout(()=>addPosts(l),Math.max(0,500+Math.random()*900-(Date.now()-(F.asked||0))))},
  stories(g){if(SV.on){F.next=g;return}F.groups=g;rings()},   /* new stories wait while the viewer is open */
  profile(j){pfRender(j)},
- sres(j){srRes(j)},strees(j){srTrees(j)},sprog(p){if(SR.prog==100)return;SR.prog=p;document.querySelectorAll('.f-prog').forEach(e=>e.textContent=`Reading your cards… ${p}%`)},srBack(){PK.on?pkClose():srClose()},srBlur(){$('#sq').blur()},   /* the search view */
+ sres(j){srRes(j)},strees(j){srTrees(j)},spicks(j){SR.pk=j;chips();srRun()},sprog(p){if(SR.prog==100)return;SR.prog=p;document.querySelectorAll('.f-prog').forEach(e=>e.textContent=`Reading your cards… ${p}%`)},srBack(){srClose()},srBlur(){$('#sq').blur()},   /* the search view */
  openAccount(ai,p){svClose(true);PF.first=p;A_.profile(ai)},   /* from Reels: that card's account, the card first */
  pposts(l){if(!l.length)PF.more=false;const at=PF.list.length;PF.list.push(...l);setTimeout(()=>pfAdd(l,at),400+Math.random()*700)},
  closeProfile(){pfClose()},

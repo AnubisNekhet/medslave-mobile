@@ -72,8 +72,8 @@ button:active,button:hover{background:none;color:inherit}
 .f-pa{display:flex;align-items:center;gap:14px;padding:11px 12px 9px}
 .f-pa svg{width:23px;height:23px;stroke-width:2.1}
 .f-pa button{display:flex;align-items:center;gap:5px;font-size:14px;font-weight:700;line-height:1}
-/* optical alignment: the plane's tail leaves empty space on its left and its weight sits high; the bubble's weight sits high too */
-.f-pa .f-sh{margin-left:-5px}.f-pa .f-sh svg{position:relative;top:1px}.f-pa .f-cm svg{position:relative;top:-.5px}
+/* optical alignment: the bubble's weight sits high */
+.f-pa .f-cm svg{position:relative;top:-.5px}
 .f-tag{color:var(--text-fg-faint)}.f-tag.f-ex{color:color-mix(in srgb,var(--text-fg-faint) 66%,var(--acc,var(--text-fg-faint)))}   /* exam hashtags (NEET, AIIMS, INICET): a slight accent tint */
 /* pull to refresh: the logo under the top bar */
 #ptr{position:fixed;left:50%;top:calc(66px + var(--st,0px));z-index:4;width:26px;height:26px;opacity:0;transform:translate(-50%,0);pointer-events:none;color:var(--text-fg)}
@@ -135,9 +135,9 @@ button:active,button:hover{background:none;color:inherit}
 .f-bars{display:flex;gap:3px;padding:calc(10px + var(--st,0px)) 8px 0}
 .f-bar{flex:1;height:2.5px;border-radius:2px;overflow:hidden;background:color-mix(in srgb,var(--text-fg) 30%,transparent)}
 .f-bar i{display:block;height:100%;width:0;background:var(--text-fg)}
-.f-sh{display:flex;align-items:center;gap:9px;padding:10px 12px}
-.f-sh b{font-size:14px}.f-sh small{flex:1;font-size:13px;color:var(--text-fg-faint)}
-.f-sh .f-av{width:32px;height:32px}
+.f-shd{display:flex;align-items:center;gap:9px;padding:10px 12px}
+.f-shd b{font-size:14px}.f-shd small{flex:1;font-size:13px;color:var(--text-fg-faint)}
+.f-shd .f-av{width:32px;height:32px}
 .f-sx{width:36px;height:36px;font-size:28px;line-height:1;color:var(--text-fg)}
 /* a story's card sits as it does in the reviewer: at the top, in a .wrap */
 .f-sc{flex:1;min-height:0;overflow-y:auto;padding:.5em .2em calc(1em + var(--sb,0px))}
@@ -196,7 +196,7 @@ body.av-solid .f-wave{background-image:none!important;color:var(--c);-webkit-tex
 /* a story's account (taps open its profile) and its song under the name */
 /* the story header: the account takes the room: its name with the time right after it, and its song under them; then the × */
 .f-pnl{display:flex;align-items:baseline;gap:7px;min-width:0}.f-pnl small{flex:none;font-size:13px;color:var(--text-fg-faint)}
-.f-sa{flex:1;display:flex;align-items:center;gap:9px;min-width:0}.f-sh .f-pn{min-width:0;flex:1}.f-sh .f-pn b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.f-sa{flex:1;display:flex;align-items:center;gap:9px;min-width:0}.f-shd .f-pn{min-width:0;flex:1}.f-shd .f-pn b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* carousels: cards side by side, snapping; each as tall as the tallest, its content centred; dots in a row under them */
 .f-car{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
@@ -252,33 +252,11 @@ body.av-solid .f-wave{background-image:none!important;color:var(--c);-webkit-tex
 #srl::-webkit-scrollbar{display:none}
 #srl>*{max-width:var(--card-max-width);margin-left:auto;margin-right:auto}
 #srl .f-posts{padding:12px 10px 16px}
+.f-pkn{text-align:center;color:var(--text-fg-faint);font-size:14px;padding:28px 16px}
 .f-scount{padding:40px 20px;font-size:14px;color:var(--text-fg-faint);text-align:center}
 .f-shint{text-align:center;color:var(--text-fg-faint);font-size:14px;line-height:1.5;padding:36px 24px}
 .f-shint b{display:block;margin-bottom:6px;font-size:17px;color:var(--text-fg)}
 .f-shint code{font:inherit;font-weight:700;color:var(--text-fg)}
-/* the Decks / Tags picker: the Menu's deck picker (ui/Home.kt Picker in Theme.kt's Popup): the same scrim, card, header and rows (a
-   chevron box, the name, indented 16px a level), with a three-way switch where the card count was */
-#spk{position:fixed;inset:0;z-index:25;display:none;align-items:center;justify-content:center;padding:calc(16px + var(--st,0px)) 16px 16px;background:rgba(0,0,0,.55);color:var(--text-fg)}
-#spk.on{display:flex}
-.f-pk{width:100%;max-width:480px;max-height:80vh;display:flex;flex-direction:column;background:var(--card-bg);border:1px solid var(--card-border);border-radius:8px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.35)}
-.f-pkh{flex:none;display:flex;align-items:center;padding:6px 6px 6px 16px;border-bottom:1px dashed var(--pdiv)}
-.f-pkh b{flex:1;font-size:16px}
-.f-pkh button{width:36px;height:36px;border-radius:6px;display:grid;place-items:center;font-size:22px;line-height:1;color:var(--text-fg-faint);-webkit-tap-highlight-color:transparent}
-.f-pkh button:active{background:var(--press-bg)}
-.f-pkl{flex:1;min-height:0;overflow-y:auto;padding:8px;overscroll-behavior:contain;scrollbar-width:none}.f-pkl::-webkit-scrollbar{display:none}
-.f-pkr{display:flex;align-items:center;padding-left:calc(var(--d)*16px)}
-.f-pkc{flex:none;width:35px;height:35px;border-radius:6px;display:grid;place-items:center;color:var(--text-fg-faint);-webkit-tap-highlight-color:transparent}
-.f-pkc svg{width:18px;height:18px;display:block;transition:transform .15s}.f-pkc.o svg{transform:rotate(90deg)}
-.f-pkc.e{visibility:hidden}.f-pkc:active,.f-pkn2:active{background:var(--press-bg)}
-.f-pkn2{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:9px 8px;border-radius:6px;font-size:16px;text-align:left;color:var(--text-fg);-webkit-tap-highlight-color:transparent}
-.f-pkn2>span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.f-pkn{text-align:center;color:var(--text-fg-faint);font-size:14px;padding:28px 16px}
-/* the three-way switch, the settings switch's size and colours: excluded (knob left, red), off (middle), on (right, filled) */
-.f-tri{flex:none;position:relative;width:52px;height:26px;border-radius:13px;background:var(--card-border);transition:background .2s}
-.f-tri i{position:absolute;top:3px;left:16px;width:20px;height:20px;border-radius:50%;background:var(--text-fg-faint);transition:transform .2s,background .2s}
-.f-tri[data-s="1"]{background:var(--acc,var(--text-fg))}.f-tri[data-s="1"] i{transform:translateX(13px);background:var(--card-bg)}
-.f-tri[data-s="2"]{background:rgb(var(--ctp-red))}.f-tri[data-s="2"] i{transform:translateX(-13px);background:var(--card-bg)}
-@media(prefers-reduced-motion:reduce){.f-tri,.f-tri i,.f-pkc svg{transition:none}}
 /* a search hit: no actions row (the bookmark sits left of the dots), its card the bottom of the post; never folded or cut: every card
    in full, a note's cards in a carousel as tall as the tallest */
 .f-spost{padding-bottom:0}.f-spost .f-pb,.f-spost .f-dots{border-bottom:0}

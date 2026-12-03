@@ -4,7 +4,6 @@ import android.database.DatabaseUtils
 import android.database.sqlite.SQLiteDatabase
 import java.io.File
 import org.json.JSONArray
-import org.json.JSONObject
 
 /* The feed's search view (Feed.search): Anki-style queries over every card's text, deck and tags.
    A query: words (all of them must be in the card), "quoted phrases", -word (not), `or` between terms, (groups), * (any run of
@@ -244,6 +243,55 @@ internal fun underDeck(nk: String, k: String) = if ('/' !in k) nk.substringBefor
 /** whether a note's tags (lowercase) have a picked tag (lowercase) or one under it */
 internal fun underTag(tags: List<String>, k: String) = tags.any { it == k || it.startsWith("$k::") }
 
+/* the pickers' picks, each (key, excluded). every row is its own: what's under a picked row goes with it unless a row nearer the card
+   is picked too (a deck on, one of its subdecks excluded; or the other way round) */
+
+/** the nearest pick over a card: true excluded, false included, null none (the picks over it are one chain, the longest key the nearest) */
+private inline fun nearest(picks: List<Pair<String, Boolean>>, under: (String) -> Boolean): Boolean? {
+    var best: Pair<String, Boolean>? = null
+    for (p in picks) if (under(p.first) && p.first.length > (best?.first?.length ?: -1)) best = p
+    return best?.second
+}
+
+/** with no pick over it, a card is in only when nothing is included */
+internal fun deckPicked(nk: String, picks: List<Pair<String, Boolean>>) = nearest(picks) { underDeck(nk, it) }?.not() ?: picks.all { it.second }
+
+/** the deck picks over one loaded deck's notes, worked out once per deck path (a note's path says it all). for one thread's use, or
+ several: they'd only work the same answer out twice */
+internal class DeckPicks(private val deck: Deck, private val picks: List<Pair<String, Boolean>>) {
+    private val known = ByteArray(deck.paths.size) // 0 not yet, 1 in, 2 out
+    fun ok(n: Note): Boolean {
+        if (picks.isEmpty()) return true
+        if (known[n.p] == 0.toByte()) known[n.p] = if (deckPicked("${n.src}/${deck.paths[n.p]}", picks)) 1 else 2
+        return known[n.p] == 1.toByte()
+    }
+}
+
+/** the tag picks, worked out once per distinct tag. each of a note's tags goes by its own nearest pick: one excluded leaves the note
+ out, else one included lets it in. one thread's use */
+internal class TagPicks(private val picks: List<Pair<String, Boolean>>) {
+    private val open = picks.all { it.second } // nothing included: a note no pick is over is in
+    private val known = HashMap<String, Int>() // 0 no pick over it, 1 included, 2 excluded
+    fun ok(tags: List<String>): Boolean {
+        if (picks.isEmpty()) return true
+        var included = false
+        for (t in tags) {
+            val v = known.getOrPut(t) {
+                when (nearest(picks) { t.startsWith(it) && (t.length == it.length || t.startsWith("::", it.length)) }) {
+                    null -> 0
+                    false -> 1
+                    true -> 2
+                }
+            }
+            if (v == 2) return false
+            if (v == 1) included = true
+        }
+        return included || open
+    }
+}
+
+internal fun tagsPicked(tags: List<String>, picks: List<Pair<String, Boolean>>) = TagPicks(picks).ok(tags)
+
 /** a glob as a LIKE pattern anywhere in the text (\\ escapes): * → %, _ stays _, a literal % or _ escaped */
 internal fun likeOf(p: String): String {
     val b = StringBuilder("%")
@@ -325,8 +373,68 @@ object SearchStore {
     }
 }
 
+/** a tag in the pickers' tree: its last part, its full name (lowercase), the notes under it, the tags under it (by name) */
+class TagNode(val name: String, val key: String, val count: Int, val kids: List<TagNode>)
+
+/** every note's tags (lowercase, by Deck.notes position), and the names as written. used by the search and the reels feed */
+class TagIndex private constructor(val deck: Deck, val tags: Array<List<String>>, private val names: Map<String, String>) {
+    /** the tags as a tree split at :: , sorted by name */
+    val tree: List<TagNode> by lazy { makeTree() }
+    private fun makeTree(): List<TagNode> {
+        class T(val n: String, val k: String) {
+            var c = 0
+            val s = LinkedHashMap<String, T>()
+        }
+        val root = T("", "")
+        tags.forEach { l ->
+            val hit = HashSet<String>()
+            l.forEach { tag ->
+                var at = root
+                val segs = tag.split("::").filter { it.isNotEmpty() }
+                segs.forEachIndexed { j, sg ->
+                    val k = segs.subList(0, j + 1).joinToString("::")
+                    at = at.s.getOrPut(sg) { T(sg, k) }
+                    if (hit.add(k)) at.c++
+                }
+            }
+        }
+        fun node(t: T): TagNode = TagNode(names[t.k] ?: t.n, t.k, t.c, t.s.values.map { node(it) }.sortedBy { it.name.lowercase() })
+        return node(root).kids
+    }
+
+    /** a tag's last part as written (its key: the full name, lowercase) */
+    fun nameOf(key: String) = names[key] ?: key.substringAfterLast("::")
+
+    companion object {
+        private var last: TagIndex? = null
+
+        /** the loaded deck's tags, read once (blocking: call it off the main thread where possible) */
+        @Synchronized fun of(d: Deck): TagIndex {
+            last?.takeIf { it.deck === d }?.let { return it }
+            val tags = Array<List<String>>(d.notes.size) { emptyList() }
+            val names = HashMap<String, String>()
+            val same = HashMap<String, String>() // one String per distinct tag
+            d.parts.indices.forEach { src ->
+                DeckStore.query(src, "SELECT id, tags FROM notes", emptyArray()) { id, t ->
+                    val i = d.indexOf(id)
+                    if (i < 0 || d.notes[i].src != src) return@query // the copy in an earlier deck is the one loaded
+                    tags[i] = runCatching { JSONArray(t).let { a -> List(a.length()) { a.getString(it) } } }.getOrDefault(emptyList()).map { tag ->
+                        val segs = tag.split("::")
+                        segs.indices.forEach { j ->
+                            val k = segs.subList(0, j + 1).joinToString("::").lowercase()
+                            if (k !in names) names[k] = segs[j]
+                        }
+                        tag.lowercase().let { same.getOrPut(it) { it } }
+                    }
+                }
+            }
+            return TagIndex(d, tags, names).also { last = it }
+        }
+    }
+}
+
 /** the loaded deck, ready to search: each note's tags (lowercase, by Deck.notes position) in memory, the text in the decks' search tables */
-class SearchIndex private constructor(val deck: Deck, private val tags: Array<List<String>>, private val names: Map<String, String>) {
+class SearchIndex private constructor(val deck: Deck, private val tags: Array<List<String>>) {
     private val pathKey = arrayOfNulls<String>(deck.paths.size).also { a -> deck.notes.forEach { n -> if (a[n.p] == null) a[n.p] = "${n.src}/${deck.paths[n.p]}" } }
     private val full = Array(deck.paths.size) { p -> deck.paths[p].split(" › ").joinToString("::") }
     private val mains = Array(deck.paths.size) { "" }.also { a -> deck.notes.forEach { n -> a[n.p] = deck.parts.getOrNull(n.src)?.name ?: "" } }
@@ -334,9 +442,11 @@ class SearchIndex private constructor(val deck: Deck, private val tags: Array<Li
     /** a note's deck key ("<src>/<path>"), for the picked decks */
     fun key(n: Note) = pathKey[n.p] ?: "${n.src}/${deck.paths[n.p]}"
     fun tagsAt(i: Int) = tags[i]
+    private val deckLow by lazy { Array(deck.paths.size) { p -> "${mains[p]}::${full[p]}".lowercase() } }
+    private val pathLow by lazy { Array(deck.paths.size) { p -> full[p].lowercase() } }
     private fun doc(i: Int, text: String): Doc {
         val p = deck.notes[i].p
-        return Doc(text, "${mains[p]}::${full[p]}".lowercase(), full[p].lowercase(), tags[i])
+        return Doc(text, deckLow[p], pathLow[p], tags[i])
     }
 
     /** the notes (Deck.notes positions) that keep() lets through and the query matches. the text is read only when the query needs it,
@@ -358,41 +468,7 @@ class SearchIndex private constructor(val deck: Deck, private val tags: Array<Li
         return out
     }
 
-    /** the tags for the picker, as a tree split at :: : [{n name, k full name (lowercase), c notes, s kids}], sorted by name */
-    fun tagTree(): JSONArray {
-        class T(val n: String, val k: String) {
-            var c = 0
-            val s = LinkedHashMap<String, T>()
-        }
-        val root = T("", "")
-        tags.forEach { l ->
-            val hit = HashSet<String>()
-            l.forEach { tag ->
-                var at = root
-                val segs = tag.split("::").filter { it.isNotEmpty() }
-                segs.forEachIndexed { j, sg ->
-                    val k = segs.subList(0, j + 1).joinToString("::")
-                    at = at.s.getOrPut(sg) { T(sg, k) }
-                    if (hit.add(k)) at.c++
-                }
-            }
-        }
-        val nm = { t: T -> names[t.k] ?: t.n }
-        fun json(t: T): JSONObject = JSONObject().put("n", nm(t)).put("k", t.k).put("c", t.c).put("s", JSONArray(t.s.values.sortedBy { nm(it).lowercase() }.map { json(it) }))
-        return JSONArray(root.s.values.sortedBy { nm(it).lowercase() }.map { json(it) })
-    }
-
     companion object {
-        /** the decks for the picker: [{n name, k key, c cards, s kids}] (a deck, then its subjects and subdecks, by name). needs no index */
-        fun deckTree(deck: Deck): JSONArray = JSONArray().also { out ->
-            val byName = compareBy<Node, String>(String.CASE_INSENSITIVE_ORDER) { it.name }
-            deck.parts.forEachIndexed { i, p ->
-                fun node(n: Node): JSONObject = JSONObject().put("n", n.name).put("k", "$i/${n.segs.joinToString(" › ")}").put("c", n.cnt)
-                    .put("s", JSONArray(n.kids.sortedWith(byName).map { node(it) }))
-                out.put(JSONObject().put("n", p.name).put("k", "$i").put("c", p.tree.top.sumOf { it.cnt }).put("s", JSONArray(p.tree.top.sortedWith(byName).map { node(it) })))
-            }
-        }
-
         /** makes any deck's missing search table (progress: notes done of all), then reads every note's tags */
         fun build(d: Deck, progress: (Int, Int) -> Unit = { _, _ -> }): SearchIndex {
             val total = maxOf(1, d.notes.size)
@@ -401,24 +477,7 @@ class SearchIndex private constructor(val deck: Deck, private val tags: Array<Li
                 DeckStore.dirOf(src)?.let { dir -> SearchStore.ensure(File(dir, "deck.db")) { k -> progress(before + k, total) } }
                 before += d.notes.count { it.src == src }
             }
-            val tags = Array<List<String>>(d.notes.size) { emptyList() }
-            val names = HashMap<String, String>()
-            val same = HashMap<String, String>() // one String per distinct tag
-            d.parts.indices.forEach { src ->
-                DeckStore.query(src, "SELECT id, tags FROM notes", emptyArray()) { id, t ->
-                    val i = d.indexOf(id)
-                    if (i < 0 || d.notes[i].src != src) return@query // the copy in an earlier deck is the one loaded
-                    tags[i] = runCatching { JSONArray(t).let { a -> List(a.length()) { a.getString(it) } } }.getOrDefault(emptyList()).map { tag ->
-                        val segs = tag.split("::")
-                        segs.indices.forEach { j ->
-                            val k = segs.subList(0, j + 1).joinToString("::").lowercase()
-                            if (k !in names) names[k] = segs[j]
-                        }
-                        tag.lowercase().let { same.getOrPut(it) { it } }
-                    }
-                }
-            }
-            return SearchIndex(d, tags, names)
+            return SearchIndex(d, TagIndex.of(d).tags)
         }
     }
 }

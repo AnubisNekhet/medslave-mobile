@@ -7,7 +7,7 @@ import org.json.JSONArray
 
 /* Updating a deck: a link import of a deck that's already here (the same link, or mostly the same notes) replaces it, after the changes
    are shown. a note whose content is the same keeps its old fields; the others take the package's. the deck keeps its folder (so its id:
-   filters name it), its progress starts again */
+   the reels feed names it), its progress starts again */
 
 /** a note in a change list: its first words, its deck path, how many cards it makes */
 class ChangeRow(val text: String, val path: String, val cards: Int)

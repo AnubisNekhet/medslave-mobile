@@ -75,11 +75,17 @@ class FeedBridge(private val f: Feed) {
     /* the search view (the magnifier by the logo): open/closed, a search, its next page, the deck and tag trees for the pickers */
     @JavascriptInterface fun srOpen(open: Boolean) = h.post { f.searchOpen = open }
 
-    @JavascriptInterface fun search(q: String, decks: String, tags: String, seq: Int) = h.post { f.search(q, decks, tags, seq) }
+    @JavascriptInterface fun search(q: String, seq: Int) = h.post { f.search(q, seq) }
+
+    @JavascriptInterface fun spicker() = h.post { f.rs.searchPicks.show() }
+
+    @JavascriptInterface fun sunpick(kind: String, key: String) = h.post {
+        if (kind == "f") f.rs.searchPicks.use(null) else f.rs.searchPicks.set(kind == "t", key, 0)
+    }
 
     @JavascriptInterface fun smore(seq: Int) = h.post { f.searchMore(seq) }
 
-    @JavascriptInterface fun strees() = h.post { f.searchTrees() }
+    @JavascriptInterface fun strees() = h.post { f.searchStart() }
 }
 
 class FeedWeb(ctx: Context, f: Feed) : Page(ctx, "feed.html", false, { FeedBridge(f) }) {
@@ -108,9 +114,10 @@ class FeedWeb(ctx: Context, f: Feed) : Page(ctx, "feed.html", false, { FeedBridg
     fun profilePosts(j: String) = js("R.pposts($j)")
     fun closeProfile() = js("R.closeProfile()")
 
-    /** the search view: results (R.sres), the pickers' trees (R.strees), back (a picker closes first, then the view) */
+    /** the search view: results (R.sres), the card count and the index done (R.strees), the filter's chips (R.spicks), back */
     fun sres(j: String) = js("R.sres($j)")
     fun strees(j: String) = js("R.strees($j)")
+    fun picks(j: String) = js("R.spicks($j)")
     fun srBack() = js("R.srBack()")
     fun srBlur() = js("R.srBlur()")
     fun sprog(pct: Int) = js("R.sprog($pct)") // the index being built (%)
@@ -126,7 +133,7 @@ class FeedWeb(ctx: Context, f: Feed) : Page(ctx, "feed.html", false, { FeedBridg
     fun insets(top: Float, bottom: Float) = js("R.insets($top,$bottom)")
 }
 
-/** the built-in Following feed filter's id (only the accounts followed) */
+/** the reels feed's built-in Following preset (only the accounts followed) */
 const val FOLLOW_ID = "following"
 
 /** countdown.timer: its handle, and its entry in the hidden subjects when blocked */
@@ -180,20 +187,35 @@ class Feed(val rs: Rs) {
     }
     private val bySrc = java.util.concurrent.ConcurrentHashMap<Long, List<Note>>() // a subject's notes from one deck (or any), "subject * 4096 + deck + 1"
 
-    /** a subject's notes for the feed: one deck's (src) or any, and only what the feed filter that's on lets through */
+    /** a subject's notes for the feed: one deck's (src) or any, and only what the reels feed lets through when the feed follows it */
     private fun notesOf(d: Deck, s: Int, src: Int): List<Note> {
-        val f = fsrc
-        val name = d.subjects[s].name
+        val f = only?.takeIf { it.deck === d }
         if (src < 0 && f == null) return d.subjects[s].notes
-        return bySrc.getOrPut(s * 4096L + src + 1) { d.subjects[s].notes.filter { (src < 0 || it.src == src) && (f == null || f.ok(it.src, name)) } }
+        return bySrc.getOrPut(s * 4096L + src + 1) { d.subjects[s].notes.filter { (src < 0 || it.src == src) && (f == null || f.ok(it)) } }
     }
 
-    /* ---- feed filters (Settings › Feed › Feed filters; a long press on Home picks one): named sets of decks; with one on, the feed's posts,
-       stories and profiles come only from its decks. kept by deck folder id */
-    class Filter(val id: String, val name: String, val decks: List<String>)
-    var filters by mutableStateOf(loadFilters())
-    var active by mutableStateOf(rs.store.get(FACTIVE)) // the filter that's on (null: none)
-    var pickOpen by mutableStateOf(false) // the Home long press's picker
+    /* ---- Settings › Feed › Use reels filter (off: every deck): posts, stories and profiles come only from what the reels feed lets
+       through. worked out for every note when the feed is made */
+    private class Only(val deck: Deck, private val set: BooleanArray) {
+        fun ok(n: Note) = deck.indexOf(n.id).let { it >= 0 && set[it] }
+    }
+
+    @Volatile private var only: Only? = null // null: everything
+    private var shown = "" // what the feed was made with (wanted())
+    private fun wanted() = if (rs.set.feedreels) rs.reelsFeed.signature() else ""
+
+    /** null when the feed doesn't follow the reels feed, or nothing matches it. Following goes by the accounts instead (followOnly) */
+    private fun onlyOf(d: Deck): Only? {
+        if (!rs.set.feedreels || rs.reelsFeed.using == FOLLOW_ID) return null
+        val f = rs.reelsFeed.matcher() ?: return null
+        val set = BooleanArray(d.notes.size) { f(d.notes[it]) }
+        return if (set.any { it }) Only(d, set) else null
+    }
+
+    /** the reels feed or the setting changed: the feed is made again (from the top) if it showed something else */
+    fun sync() {
+        if (made != null && deck != null && wanted() != shown) build()
+    }
 
     /* ---- following (a profile's Follow button, kept by handle); the built-in Following filter shows only those accounts */
     var follows by mutableStateOf(runCatching { JSONArray(rs.store.get(FOLLOWING) ?: "[]").let { a -> List(a.length()) { a.getString(it) }.toSet() } }.getOrDefault(emptySet()))
@@ -201,80 +223,14 @@ class Feed(val rs: Rs) {
         follows = if (on) follows + h else follows - h
         rs.store.set(FOLLOWING, JSONArray(follows.toList()).toString())
     }
-    private val followOnly get() = active == FOLLOW_ID
+    private val followOnly get() = rs.set.feedreels && rs.reelsFeed.using == FOLLOW_ID
 
-    @Volatile private var fsrc: Sel? = null // what the filter that's on lets through (null: everything)
-
-    /** what a filter lets through: whole decks (Note.src; filters made before subjects could be picked) and single subjects ("src/subject") */
-    class Sel(val whole: Set<Int>, val subs: Set<String>) {
-        fun ok(src: Int, subject: String) = src in whole || "$src/$subject" in subs
-    }
-    private fun loadFilters(): List<Filter> = runCatching {
-        JSONArray(rs.store.get(FILTERS) ?: "[]").let { a ->
-            List(a.length()) {
-                a.getJSONObject(it).let { o ->
-                    Filter(o.getString("id"), o.optString("name"), o.optJSONArray("decks")?.let { d -> List(d.length()) { d.getString(it) } }.orEmpty())
-                }
-            }
-        }
-    }.getOrDefault(emptyList())
-    private fun saveFilters() {
-        rs.store.set(FILTERS, JSONArray(filters.map { f -> JSONObject().put("id", f.id).put("name", f.name).put("decks", JSONArray(f.decks)) }).toString())
+    /** the reels feed's Following preset: cards whose account is followed */
+    fun followed(): (Note) -> Boolean {
+        val fo = follows
+        return { n -> acc.getOrNull(accIndex(n))?.h?.let { it in fo } ?: false }
     }
 
-    /** what the active filter lets through in the loaded deck (null when none is on or nothing of it is still here). a filter's entries are
-     "<deck id>/<subject>" (a subject: a first subdeck of that deck) or a bare "<deck id>" (the whole deck) */
-    private fun filterSrcs(d: Deck): Sel? {
-        val f = filters.find { it.id == active } ?: return null
-        val idx = d.parts.withIndex().associate { it.value.id to it.index }
-        val whole = HashSet<Int>()
-        val subs = HashSet<String>()
-        f.decks.forEach { k ->
-            val i = idx[k.substringBefore('/')] ?: return@forEach
-            if ('/' in k) subs.add("$i/${k.substringAfter('/')}") else whole.add(i)
-        }
-        return if (whole.isEmpty() && subs.isEmpty()) null else Sel(whole, subs)
-    }
-
-    /** Reels Mode: whether a card's deck is in the feed filter that's on (null: no filter, or not Reels Mode) */
-    fun reelsFilter(): ((Note) -> Boolean)? {
-        if (!rs.set.reels) return null
-        if (followOnly) {
-            val fo = follows
-            return { n -> acc.getOrNull(accIndex(n))?.h?.let { it in fo } ?: false }
-        } // Following: cards whose account is followed
-        val f = filterSrcs(rs.deck) ?: return null
-        return { n ->
-            val name = subIx(n.id)?.let { rs.deck.subjects.getOrNull(it)?.name }
-            name == null || f.ok(n.src, name)
-        }
-    }
-
-    /** the name of the filter that's on, for the Progress popup */
-    fun activeName(): String? = if (followOnly) "Following" else filters.find { it.id == active }?.name
-
-    fun putFilter(id: String?, name: String, decks: List<String>) {
-        val nf = Filter(id ?: System.currentTimeMillis().toString(), name.trim().ifEmpty { "Filter" }, decks)
-        filters = if (id != null && filters.any { it.id == id }) filters.map { if (it.id == id) nf else it } else filters + nf
-        saveFilters()
-        if (active == nf.id) refilter()
-    }
-    fun dropFilter(id: String) {
-        filters = filters.filter { it.id != id }
-        saveFilters()
-        if (active == id) useFilter(null)
-    }
-    fun useFilter(id: String?) {
-        if (active == id) return
-        active = id
-        rs.store.set(FACTIVE, id)
-        refilter()
-    }
-
-    /** the filter changed: the feed is made again (from the top) */
-    private fun refilter() {
-        if (made != null && deck != null) build()
-    }
     private var deck: Deck? = null
     private var acc = listOf<Acc>()
     private var seed = 0L
@@ -291,8 +247,9 @@ class Feed(val rs: Rs) {
     /** the feed is on screen: rebuilt for a new deck, stories renewed when the 5-minute slot has changed */
     fun show() {
         made?.heat(act()) // the heatmap post follows the reviews done since
-        if (deck !== rs.deck) {
+        if (deck !== rs.deck || wanted() != shown) {
             build()
+            io.execute { rs.reelsFeed.warm() }
         } else if (slot() != bucket) {
             val b = slot()
             io.execute {
@@ -310,8 +267,8 @@ class Feed(val rs: Rs) {
         deck = d
         page = 0
         salt = System.currentTimeMillis()
-        fsrc = filterSrcs(d)
-        bySrc.clear()
+        shown = wanted()
+        rs.searchPicks.clear()
         seed = (d.meta?.imported ?: "").hashCode().toLong()
         val hs = rs.reels.handles
         val sj = rs.reels.subj
@@ -356,6 +313,8 @@ class Feed(val rs: Rs) {
         acc = l.mapIndexed { i, a -> Acc(a.h, a.ic, hex(DCOL[i % DCOL.size].second.toArgb()), a.src).also { it.subs.addAll(a.subs) } }
         val b = slot()
         io.execute {
+            only = onlyOf(d)
+            bySrc.clear()
             val j = JSONObject().put("paths", JSONArray(d.paths)).put("source", rs.set.source).put("expl", true).put("tags", rs.set.tags)
                 .put("acc", JSONArray(acc.map { a -> JSONObject().put("h", a.h).put("ic", a.ic).put("c", a.c) }))
                 .put("posts", posts(0)).put("hcm", cms(Random(System.nanoTime()), AK_HANDLE)).put("groups", stories(b)).put("act", JSONObject(act())).put("saved", saved()).put("fol", JSONArray(follows.toList()))
@@ -612,10 +571,19 @@ class Feed(val rs: Rs) {
     /* ---- Reels uses the feed's accounts: a card shows the account that posts its subject, and tapping it opens that profile here */
     /** a note's subject (an index into the deck's subjects) */
     private fun subIx(id: Long): Int? = (deck ?: rs.deck).subjectOf(id)
+
+    /* the accounts posting each subject from each deck, listed once per set of accounts (the Following preset asks for every card) */
+    private class Posters(val of: List<Acc>) {
+        val by = java.util.concurrent.ConcurrentHashMap<Long, IntArray>() // "subject * 4096 + deck"
+    }
+
+    @Volatile private var posters: Posters? = null
     private fun accIndex(n: Note): Int {
         val s = subIx(n.id) ?: return -1
+        val a = acc
+        val p = posters?.takeIf { it.of === a } ?: Posters(a).also { posters = it }
         /* any of the accounts that post this subject, picked by the card (so a card always shows the same one, and its profile matches) */
-        val l = acc.indices.filter { s in acc[it].subs && (acc[it].src < 0 || acc[it].src == n.src) }
+        val l = p.by.getOrPut(s * 4096L + n.src) { a.indices.filter { s in a[it].subs && (a[it].src < 0 || a[it].src == n.src) }.toIntArray() }
         if (l.isEmpty()) return -1 // not another deck's account
         return l[Math.floorMod(n.id.hashCode(), l.size)]
     }
@@ -629,7 +597,6 @@ class Feed(val rs: Rs) {
         if (fromReels) {
             fromReels = false
             if (rs.S != null && rs.cur != null) {
-                rs.unhold()
                 rs.study = true
                 rs.reels.onCard()
             }
@@ -668,8 +635,8 @@ class Feed(val rs: Rs) {
             val icons = rs.reels.handles.map { it.second }.distinct()
             val hl = JSONArray()
             kids.take(3 + r.nextInt(4)).forEach { k ->
-                val f = fsrc
-                val notes = d.notesFor(k).filter { (a.src < 0 || it.src == a.src) && (f == null || f.ok(it.src, k.segs[0])) }
+                val f = only?.takeIf { it.deck === d }
+                val notes = d.notesFor(k).filter { (a.src < 0 || it.src == a.src) && (f == null || f.ok(it)) }
                 if (notes.isEmpty()) return@forEach
                 val items = JSONArray()
                 repeat(2 + r.nextInt(4)) {
@@ -833,7 +800,7 @@ class Feed(val rs: Rs) {
     }
 
     /* ---- the search view (the magnifier by the logo): an Anki-style query (Search.kt) and the decks and tags picked in its pickers
-       (each [key, excluded]: a card must be in one of the picked decks, if any, and in none of the excluded ones; the same for tags).
+       (each [key, excluded], the nearest one over a card deciding: deckPicked, tagsPicked in Search.kt).
        the hits are notes in the order they were added (by id: Anki's creation time), sent as posts 10 at a time, a note's cards in a carousel. the index is built on the first search after the deck loads */
     var searchOpen by mutableStateOf(false)
 
@@ -855,6 +822,7 @@ class Feed(val rs: Rs) {
     private fun searchWork(seq: Int, f: () -> Unit) = io.execute {
         try {
             f()
+        } catch (_: Stale) {
         } catch (t: Throwable) {
             android.util.Log.e("medslave", "search", t)
             main.post { web.sres(JSONObject().put("seq", seq).put("err", t.toString()).toString()) }
@@ -862,47 +830,50 @@ class Feed(val rs: Rs) {
     }
     private var hits: List<Note> = emptyList()
     private var hitAt = 0
-    private var hitSeq = -1
 
-    /** the decks at once (they need no reading); the tags once the index is built (started here, so it's ready for the first search) */
-    fun searchTrees() {
-        web.strees(JSONObject().put("d", SearchIndex.deckTree(rs.deck)).put("c", rs.deck.notes.sumOf { it.ords.size }).toString())
+    @Volatile private var hitSeq = -1 // the newest search asked for
+    private class Stale : RuntimeException() // a search a newer one has replaced: dropped where it is
+
+    /** the card count at once; the index is built behind it (so it's ready for the first search) */
+    fun searchStart() {
+        web.strees(JSONObject().put("c", rs.deck.notes.sumOf { it.ords.size }).toString())
         searchWork(-1) {
-            val t = indexed().tagTree()
-            main.post { web.strees(JSONObject().put("t", t).toString()) }
+            indexed()
+            main.post { web.strees(JSONObject().put("done", true).toString()) }
         }
     }
 
-    private fun picks(j: String): Pair<List<String>, List<String>> {
-        val inc = ArrayList<String>()
-        val exc = ArrayList<String>()
-        runCatching {
-            JSONArray(j).let { a ->
-                for (i in 0 until a.length()) a.getJSONArray(i).let { e -> (if (e.optBoolean(1)) exc else inc).add(e.getString(0)) }
-            }
+    /** the search filter's picks, as the page's chips: [d deck | t tag | f Following, key, label, 1 on | 2 excluded] */
+    fun sendPicks() {
+        val p = rs.searchPicks
+        val d = rs.deck
+        val l = JSONArray()
+        fun chip(kind: String, key: String, label: String, v: Int) = l.put(JSONArray().put(kind).put(key).put(label).put(v))
+        if (p.using == FOLLOW_ID) chip("f", "", "Following", 1)
+        p.decks.entries.sortedBy { it.key }.forEach { (k, v) ->
+            val part = d.parts.find { it.id == k.substringBefore('/') } ?: return@forEach
+            chip("d", k, if ('/' in k) "${part.name} · ${k.substringAfter('/').replace(" › ", " · ")}" else part.name, v)
         }
-        return inc to exc
+        if (p.tags.isNotEmpty()) {
+            val names = TagIndex.of(d)
+            p.tags.entries.sortedBy { it.key }.forEach { (k, v) -> chip("t", k, names.nameOf(k), v) }
+        }
+        made?.picks(JSONObject().put("sig", p.signature()).put("on", p.any).put("list", l).toString())
     }
 
-    fun search(q: String, decks: String, tags: String, seq: Int) {
+    fun search(q: String, seq: Int) {
         hitSeq = seq
         searchWork(seq) {
+            if (hitSeq != seq) throw Stale() // typed past it while it waited
             val x = indexed()
             val query = parseQuery(q)
-            val (di, de) = picks(decks)
-            val (ti, te) = picks(tags)
-            val tiL = ti.map { it.lowercase() }
-            val teL = te.map { it.lowercase() }
             val d = x.deck
+            val picked = rs.searchPicks.matcher()
+            var k = 0
             val keep = { i: Int ->
+                if (++k % 64 == 0 && hitSeq != seq) throw Stale()
                 val n = d.notes[i]
-                val k = x.key(n)
-                val tg = x.tagsAt(i)
-                n.ords.isNotEmpty() &&
-                    (di.isEmpty() || di.any { underDeck(k, it) }) &&
-                    de.none { underDeck(k, it) } &&
-                    (tiL.isEmpty() || tiL.any { underTag(tg, it) }) &&
-                    teL.none { underTag(tg, it) }
+                n.ords.isNotEmpty() && (picked == null || picked(n))
             }
             val out = x.run(query, keep).map { d.notes[it] }.sortedBy { it.id }
             val page = hitPage(out, 0)
