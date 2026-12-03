@@ -372,7 +372,10 @@ fun ReelOverlay(rs: Rs) {
                         ) {
                             val sh = RoundedCornerShape(8.dp)
                             Column(Modifier.width(androidx.compose.foundation.layout.IntrinsicSize.Max).clip(sh).background(P.card).border(1.dp, P.border, sh)) {
-                                listOf(Triple(Ic.STOP, "Hide") { rs.hideCur() }, Triple(Ic.BAN, "Block") { rs.blockCur() }).forEach { (ic, t, go) ->
+                                rs.noteTick // the label follows the note
+                                val id = rs.cur?.n?.id
+                                val note = Triple(Ic.PEN, if (id != null && rs.noteText(id).isNotEmpty()) "Edit note" else "Add note") { rs.noteFor = id }
+                                listOf(note, Triple(Ic.STOP, "Hide") { rs.hideCur() }, Triple(Ic.BAN, "Block") { rs.blockCur() }).forEach { (ic, t, go) ->
                                     Row(
                                         Modifier.fillMaxWidth().clickable {
                                             menu = false
@@ -381,7 +384,7 @@ fun ReelOverlay(rs: Rs) {
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
-                                        Icon(ic, 20.dp, HEART)
+                                        Icon(ic, 20.dp, if (ic == Ic.PEN) P.text else HEART)
                                         Txt(t, size = 14.4.sp, bold = true)
                                     }
                                 }

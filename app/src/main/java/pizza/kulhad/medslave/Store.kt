@@ -25,6 +25,7 @@ const val FACTIVE = "medslave:filter" // the feed filter that's on (its id; none
 const val SAVED = "medslave:saved" // saved cards [[note id, ordinal], …] (the feed's save button)
 const val PLAYLISTS = "medslave:playlists" // the user's playlists [{name, songs: [[title, artist, preview, art]]}]
 const val VK = "app:version" // the version that last ran (release notes after an update); not medslave:*, so backups neither carry nor wipe it
+const val NOTEK = "medslave:notes" // the person's own notes {note id: text} (a ⋯ menu's Add note); a deck update keeps them
 const val RK = "medslave:recent" // the deck reviewed last (its path), for the home bar's resume button
 
 class Store(ctx: Context) {

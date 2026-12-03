@@ -61,6 +61,9 @@ function answer(rm){stage=1;const w=document.querySelector('#stage .flip-wrap,#s
  if(w.classList.contains('fade-wrap')&&!rm){const h0=w.querySelector('.fade-front').offsetHeight,b=w.querySelector('.fade-back>.prettify-flashcard'),h1=b?b.offsetHeight:h0;w.classList.add('flipped');
   const an=w.animate([{height:h0+'px'},{height:h1+'px'}],{duration:350,easing:'ease',fill:'forwards'});an.onfinish=()=>{w.classList.add('half');an.cancel();fitX()}}
  else{w.classList.add('flipped');setTimeout(()=>{w.classList.add('half');fitX()},rm?0:76)}syncNxt()}
+/* the card on screen's note changed: its answer side is drawn again (the question side, and its cloze steps, stay as they are) */
+function renote(){const b=(FL||stage)&&document.querySelector(FL?'#stage .flip-back,#stage .fade-back':'#swipe');if(!b)return;b.innerHTML=face(1);imgs(b);mj(b);
+ {const a=$('#allClozeBtn');if(a)a.onclick=()=>revealAll(a)}fitX();watchSz()}
 /* underglow on the answer side: v from -1 (missed it, red) to 1 (knew it, green) */
 function glow(v){const k=$('#swipe');if(!k)return;k.classList.toggle('gl-ok',v>0);k.classList.toggle('gl-no',v<0);k.style.setProperty('--glow-opacity',(Math.min(1,Math.abs(v))*.55).toFixed(3))}
 /* the app's calls */
@@ -77,6 +80,7 @@ const R={
  forget(){MQ.key=MT.key=''},   /* the next card starts clean unless show() brings its state back */
  show(seq,n,o,s,flip,mq){if(mq){const{mt,...q}=mq;Object.assign(MQ,q);Object.assign(MT,mt,{sel:null})}cur={n,o};stage=s;FL=!!flip;draw();requestAnimationFrame(()=>A_.ready(seq))},
  clear(){cur=null;$('#stage').innerHTML='';A_.h(0)},
+ notes(m){const id=cur&&cur.n[0],was=id&&NOTES[id];NOTES=m;if(id&&NOTES[id]!==was)renote()},
  answer(rm){answer(rm)},
  step(){reveal(seqN())},
  glow(v){glow(v)},

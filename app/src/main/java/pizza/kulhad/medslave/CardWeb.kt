@@ -207,6 +207,8 @@ class CardWeb(ctx: Context) : Page(ctx, "card.html", true, { CardBridge(it as Ca
         js("R.show($s,$noteJson,$o,$stage,$flip,${mcq ?: "null"})")
     }
 
+    fun notes(j: String) = js("R.notes($j)")
+
     /** drops the last MCQ's pick and option order and the last Match card's wiring */
     fun forget() = js("R.forget()")
 

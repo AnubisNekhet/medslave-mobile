@@ -134,6 +134,29 @@ class Rs(val ctx: Context) {
     fun rm() = Global.getFloat(ctx.contentResolver, Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
     private fun post(f: () -> Unit) = main.post(f)
 
+    private fun initWeb(paths: List<String>) {
+        web.init(paths, set.source, set.tags, set.hidex)
+        sendNotes()
+    }
+
+    /* ---- the person's own notes (a ⋯ menu's Add note / Edit note, in Reels and on posts): by Anki note id, under its answer's extra */
+    var noteFor by mutableStateOf<Long?>(null) // the note being written
+    var noteTick by mutableStateOf(0)
+        private set
+    fun notesJson(): String = store.obj(NOTEK).toString()
+    fun noteText(id: Long): String = store.obj(NOTEK).optString(id.toString())
+    fun saveNote(id: Long, text: String) {
+        store.mapSet(NOTEK, id.toString(), text.trim().ifEmpty { null })
+        noteFor = null
+        sendNotes()
+    }
+    private fun sendNotes() {
+        val j = notesJson()
+        web.notes(j)
+        feed.notes(j)
+        noteTick++
+    }
+
     private var pending: Uri? = null
     private var pendingLink: String? = null // a deck link that opened the app before the decks loaded
     fun loadDeck() {
@@ -144,7 +167,7 @@ class Rs(val ctx: Context) {
             post {
                 deck = d
                 loaded = true
-                web.init(d.paths, set.source, set.tags, set.hidex)
+                initWeb(d.paths)
                 clozeOpts()
                 if (d.broken.isNotEmpty() && dialog == null) dialog = Dlg(if (d.broken.size == 1) "One deck couldn’t be read. Delete it in Settings › Decks and add it again." else "${d.broken.size} decks couldn’t be read. Delete them in Settings › Decks and add them again.")
                 pending?.let {
@@ -320,6 +343,7 @@ class Rs(val ctx: Context) {
         updater.notes == null &&
         importTypes == null &&
         deckChange == null &&
+        noteFor == null &&
         !importing &&
         !addDeck &&
         !creditsOpen &&
@@ -815,7 +839,7 @@ class Rs(val ctx: Context) {
             settingsOpen = false
             study = false
             heatTick++
-            web.init(deck.paths, set.source, set.tags, set.hidex)
+            initWeb(deck.paths)
             clozeOpts()
             feed.show() // the feed's heatmap post shows the imported activity
         }
@@ -977,7 +1001,7 @@ class Rs(val ctx: Context) {
             busy = false
             dkMsg = ""
             deck = d
-            web.init(d.paths, set.source, set.tags, set.hidex)
+            initWeb(d.paths)
             clozeOpts()
             then()
         }

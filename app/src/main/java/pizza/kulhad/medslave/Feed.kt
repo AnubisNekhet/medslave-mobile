@@ -62,6 +62,8 @@ class FeedBridge(private val f: Feed) {
 
     @JavascriptInterface fun block(ai: Int) = h.post { f.block(ai) }
 
+    @JavascriptInterface fun note(id: String) = h.post { f.rs.noteFor = id.toLong() }
+
     @JavascriptInterface fun rects(j: String) = h.post { f.gotRects(j) }
 
     @JavascriptInterface fun follow(handle: String, on: Boolean) = h.post { f.follow(handle, on) }
@@ -82,6 +84,7 @@ class FeedBridge(private val f: Feed) {
 
 class FeedWeb(ctx: Context, f: Feed) : Page(ctx, "feed.html", false, { FeedBridge(f) }) {
     fun feed(j: String) = js("R.feed($j)")
+    fun notes(j: String) = js("R.notes($j)")
     fun posts(j: String) = js("R.posts($j)")
     fun stories(j: String) = js("R.stories($j)")
     fun close() = js("R.close()")
@@ -141,10 +144,14 @@ class Feed(val rs: Rs) {
         made = it
         it.theme(rs.set.theme, rs.dark)
         it.like(likeHex)
+        it.notes(rs.notesJson())
         if (accHex.isNotEmpty()) it.accent(accHex)
     }
     fun theme(t: String, dark: Boolean) {
         made?.theme(t, dark)
+    }
+    fun notes(j: String) {
+        made?.notes(j)
     }
 
     /** the activity is finishing for good: the feed's WebView goes with it */

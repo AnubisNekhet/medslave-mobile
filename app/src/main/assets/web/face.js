@@ -5,6 +5,11 @@ let DATA={paths:[]},SET={source:false,expl:true,tags:false,hidex:false},cur=null
 const deck=pi=>`<div class="prettify-deck">${(DATA.paths[pi]||'').split(' › ').map(x=>`<span class="prettify-subdeck">${x}</span>`).join('&nbsp;/&nbsp;')}</div>`;
 /* a card's tags at its bottom (Settings › Reviewing › Show tags): each tag's last part, as on the site's cards */
 const tags=n=>SET.tags&&n[5]&&n[5].length?`<div class="prettify-tags">${n[5].map(t=>{const l=String(t).split('::').filter(Boolean).pop().replace(/_/g,' ').trim();return `<span class="prettify-tag${/neet|aiims|inicet/i.test(String(t))?' exam':''}">${l.replace(/</g,'&lt;')}</span>`}).join('')}</div>`:'';
+/* the person's own notes on notes (a ⋯ menu's Add note), by note id, sent by the app: drawn under the answer side's extra, like it */
+let NOTES={};
+const noteHTML=n=>String(NOTES[n[0]]||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/\n/g,'<br>');
+/* an MCQ's or Match's note goes with its explanation, under it (a card of its own when there's none) */
+const noted=(m,A,n)=>{const t=A?noteHTML(n):'';if(t)m.extra=m.extra?m.extra+HR+`<div>${t}</div>`:t;return m};
 const fld=(c,x,z='center-text')=>`<div class="prettify-field prettify-field--${c}"><div class="${z}">${x}</div></div>`;
 const ttl=t=>t?`<div class="prettify-field prettify-field--front center-text"><h3 class="title">${t}</h3></div>`+HR:'';
 /* MathJax: \( … \) and \[ … \], typeset as SVG by vendor/tex-svg.js, loaded the first time a card has math */
@@ -54,19 +59,19 @@ const mcqTurn=(fr,m)=>`<div class="mcq-flip"><div class="mcq-rot"><div class="mc
 /* a post's explanation: under a divider, collapsed to a few lines; the chevron shows the rest or hides it */
 const mcqIn=m=>m.extra&&SET.expl?`<hr class="prettify-divider prettify-divider--answer"><div class="mcq-col"><div class="prettify-field center-text extra mcq-colb">${m.extra}</div><button class="mcq-chev" aria-label="Show more"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button></div>`:'';
 const mcqEx=m=>m.extra&&SET.expl?`<div class="prettify-flashcard mcq-exc"><div class="prettify-field center-text extra">${m.extra}</div></div>`:'';
-function face(A){const{n,o}=cur,[,k,pi]=n,f=n[4].map(trimF);let h;
-const mt=k=='b'&&matchOf(f);if(mt){const fr=`<div class="prettify-flashcard mcq-card mt-card">${matchFace(mt,A,pi,n[0]+':'+o)}${A&&EXIN?mcqIn(mt):''}${tags(n)}</div>`;
+function face(A){const{n,o}=cur,[,k,pi]=n,f=n[4].map(trimF),nt=A?noteHTML(n):'';let h;
+const mt=k=='b'&&matchOf(f);if(mt){noted(mt,A,n);const fr=`<div class="prettify-flashcard mcq-card mt-card">${matchFace(mt,A,pi,n[0]+':'+o)}${A&&EXIN?mcqIn(mt):''}${tags(n)}</div>`;
  if(A&&!EXIN&&TURN&&SET.hidex&&SET.expl&&mt.extra)return mcqTurn(fr,mt);return fr+(A&&!EXIN?mcqEx(mt):'')}
-const mq=k=='b'&&mcqOf(f);if(mq){const fr=`<div class="prettify-flashcard mcq-card">${mcqFace(mq,A,pi,n[0]+':'+o)}${A&&EXIN?mcqIn(mq):''}${tags(n)}</div>`;
+const mq=k=='b'&&mcqOf(f);if(mq){noted(mq,A,n);const fr=`<div class="prettify-flashcard mcq-card">${mcqFace(mq,A,pi,n[0]+':'+o)}${A&&EXIN?mcqIn(mq):''}${tags(n)}</div>`;
  if(A&&!EXIN&&TURN&&SET.hidex&&SET.expl&&mq.extra)return mcqTurn(fr,mq);return fr+(A&&!EXIN?mcqEx(mq):'')}
 if(k=='b'){const[fr,bk,ex,ti,so,ht]=f,sr=SET.source?so:'',q=o?bk:fr;
-h=deck(pi)+HR+(A?ttl(ti)+(f[6]=='ioe'?'':fld('front',q)+HR)+fld('back',o?fr:bk)+(ex?HR+fld('back',ex,'center-text extra'):'')+(!o&&sr?DV+fld('front zoomable-image',sr,'center-text extra'):'')+tags(n)
+h=deck(pi)+HR+(A?ttl(ti)+(f[6]=='ioe'?'':fld('front',q)+HR)+fld('back',o?fr:bk)+(ex?HR+fld('back',ex,'center-text extra'):'')+(nt?HR+fld('back',nt,'center-text extra'):'')+(!o&&sr?DV+fld('front zoomable-image',sr,'center-text extra'):'')+tags(n)
 :(o?'':ttl(ti))+fld('front',q)+(o?'':tags(n)))}
 else if(k=='c'){const[tx,ex,ti,so,ht,lf,sq,ha]=f,sr=SET.source?so:'',L=!lf,sn=(sq||'').trim()?(Number(sq)||1):0,sb=sn&&!A?`<div class="sequentialCloze" data-n="${sn}">`:'',se=sn&&!A?'</div>':'',ab=A&&ha&&[...tx.matchAll(/\{\{c(\d+)::/g)].some(m=>+m[1]!=o+1)?'<div class="center-text"><button id="allClozeBtn">Reveal all clozes</button></div>':'',w=x=>`<div class="prettify-field prettify-field--front zoomable-image cloze-extra">${L?'<div class="center-text extra">':''}${x}${L?'</div>':''}</div>`;
 h=deck(pi)+DV+`<div class="prettify-field prettify-field--front">${sb}${L?'<div class="center-text">':''}${ti?`<h3 class="title">${ti}</h3><div class="shift-right">`:''}${cloze(tx,o+1,A,ha)}${ab}${ti?'</div>':''}${L?'</div>':''}${se}</div>`
-+(A&&ex?DV+w(ex):'')+(A&&sr?DV+w(sr):'')+tags(n)}
++(A&&ex?DV+w(ex):'')+(nt?DV+w(nt):'')+(A&&sr?DV+w(sr):'')+tags(n)}
 else{const[oc,hd,im,ft,...r]=f,x=r.filter(Boolean),g=y=>HR+fld('front extra',`<div id="io-footer">${y}</div>`),px=oc.search(IOR)>=0,io=`<div class="io-c" id="image-occlusion-container">${im}<svg ${px?'class="io-px" viewBox="0 0 0 0"':'viewBox="0 0 1 1"'} preserveAspectRatio="none">${px?rects(oc,A):shapes(oc,o+1,A)}</svg></div>`;
-h=deck(pi)+HR+(hd?fld('front',`<div id="io-header">${hd}</div>`)+HR:'')+fld('front',px&&!A?`<div class="sequentialCloze" data-n="1">${io}</div>`:io)+(ft?g(ft):'')+(A?x.slice(0,5).map(g).join(''):'')+tags(n)}
+h=deck(pi)+HR+(hd?fld('front',`<div id="io-header">${hd}</div>`)+HR:'')+fld('front',px&&!A?`<div class="sequentialCloze" data-n="1">${io}</div>`:io)+(ft?g(ft):'')+(A?x.slice(0,5).map(g).join(''):'')+(nt?g(nt):'')+tags(n)}
 return `<div class="prettify-flashcard${k=='c'?' prettify-flashcard-front':''}">${h}</div>`}
 const medURL=k=>'/media/'+encodeURIComponent(k);
 /* an element's deck images: <img data-m> gets its src from the app's media folder */

@@ -23,8 +23,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -32,6 +34,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -48,14 +52,21 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
@@ -1252,6 +1263,39 @@ fun ChangePanel(rs: Rs, c: pizza.kulhad.medslave.DeckChange) {
                         Txt(listOfNotNull(h.path.ifEmpty { null }, if (h.cards > 1) "${h.cards} cards" else null).joinToString(" · "), size = 12.sp, color = P.faint)
                     }
                 }
+            }
+        }
+    }
+}
+
+/* ---------------------------------------------------------------- a ⋯ menu's Add note / Edit note */
+@Composable
+fun NoteEdit(rs: Rs, id: Long) {
+    val was = remember(id) { rs.noteText(id) }
+    var text by remember(id) { mutableStateOf(TextFieldValue(was, TextRange(was.length))) }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(id) { focus.requestFocus() }
+    /* a tap outside does nothing: it mustn't lose what's typed */
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .55f)).clickable(remember { MutableInteractionSource() }, null) {}.systemBarsPadding().imePadding().padding(20.dp), contentAlignment = Alignment.Center) {
+        Column(
+            Modifier.widthIn(max = 420.dp).fillMaxWidth().shadow(20.dp, RoundedCornerShape(8.dp)).border(1.dp, P.border, RoundedCornerShape(8.dp)).clip(RoundedCornerShape(8.dp))
+                .background(P.card).padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Txt(if (was.isEmpty()) "Add note" else "Edit note", bold = true, size = 17.sp)
+            BasicTextField(
+                text,
+                { text = it },
+                Modifier.weight(1f, fill = false).fillMaxWidth().heightIn(min = 100.dp, max = 260.dp).clip(RoundedCornerShape(8.dp)).background(P.text.copy(alpha = .07f)).padding(12.dp).focusRequester(focus),
+                textStyle = TextStyle(color = P.text, fontSize = 15.sp, fontFamily = Carlito),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                cursorBrush = SolidColor(P.text)
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (was.isNotEmpty()) Btn("Delete", danger = true, h = 37.dp, size = 15.sp, pad = 16.dp) { rs.saveNote(id, "") }
+                Box(Modifier.weight(1f))
+                Btn("Cancel", h = 37.dp, size = 15.sp, pad = 16.dp) { rs.noteFor = null }
+                Btn("Save", p = true, enabled = text.text.trim() != was, h = 37.dp, size = 15.sp, pad = 16.dp) { rs.saveNote(id, text.text) }
             }
         }
     }

@@ -8,12 +8,12 @@
    account posts; the app answers with R.blocked(names).
    App.play(song) / App.mute(): the song of whatever post or story is on screen, by "title · artist" ('' for none).
    The search view: App.srOpen(open), App.search(query, decks, tags, seq) → R.sres, App.smore(seq) → R.sres (more), App.strees() → R.strees */
-const A_=window.App||{more(){},com(){},share(){},story(){},seen(){},imp(){},settings(){},credits(){},refresh(){},profile(){},pmore(){},pfOpen(){},saved(){},save(){},hide(){},block(){},follow(){},rects(){},play(){},mute(){},srOpen(){},search(){},smore(){},strees(){}};
+const A_=window.App||{more(){},com(){},share(){},story(){},seen(){},imp(){},settings(){},credits(){},refresh(){},profile(){},pmore(){},pfOpen(){},saved(){},save(){},hide(){},note(){},block(){},follow(){},rects(){},play(){},mute(){},srOpen(){},search(){},smore(){},strees(){}};
 const F={acc:[],posts:[],groups:[],wait:false,saved:new Set()};
 function fitX(){document.querySelectorAll('.f-pb').forEach(clip)}   /* face.js calls it after MathJax and after an MCQ's explanation opens: posts re-check their 'more' */
 const ESC=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
 const SVG=(p,a='')=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"${a}>${p}</svg>`;
-const ICN={drop:'<path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7"/>',timer:'<line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/>',ban:'<circle cx="12" cy="12" r="10"/><path d="M4.929 4.929 19.07 19.071"/>',dots:'<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>',stop:'<path d="M2.586 16.726A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2h6.624a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586z"/><path d="M8 12h8"/>',heart:'<path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/>',
+const ICN={pen:'<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>',drop:'<path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7"/>',timer:'<line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/>',ban:'<circle cx="12" cy="12" r="10"/><path d="M4.929 4.929 19.07 19.071"/>',dots:'<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>',stop:'<path d="M2.586 16.726A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2h6.624a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586z"/><path d="M8 12h8"/>',heart:'<path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/>',
  com:'<path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/>',send:'<path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z"/><path d="M20.7 3.3 9.34 14.66"/>',save:'<path d="M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z"/>',
  cal:'<path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M8 13h.01"/><path d="M12 13h.01"/><path d="M16 13h.01"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/>'};
 const fmt=n=>n>=1e6?(n/1e6).toFixed(1).replace(/\.0$/,'')+'M':n>=1e4?Math.round(n/1e3)+'K':n>=1e3?(n/1e3).toFixed(1).replace(/\.0$/,'')+'K':''+n;
@@ -138,7 +138,8 @@ function dropPosts(test){document.querySelectorAll('.f-post').forEach(x=>{const 
 let MENU_AT_DOWN=null;document.addEventListener('pointerdown',e=>{const mo=e.target.closest&&e.target.closest('.f-more'),el=mo&&mo.closest('.f-post');MENU_AT_DOWN=el&&el.querySelector('.f-menu')?el:null},true);
 document.addEventListener('scroll',menuClose,true);
 function postClick(e){if(!e.target.closest('.f-menu,.f-more'))menuClose();const el=e.target.closest('.f-post');if(!el)return;const p=postOf(el);if(!p)return;const a=accOf(p.a);
- const mo=e.target.closest('.f-more');if(mo){const open=MENU_AT_DOWN===el||el.querySelector('.f-menu');MENU_AT_DOWN=null;menuClose();if(!open){el.insertAdjacentHTML('beforeend',`<div class="f-menu">${p.n?`<button class="f-hide">${SVG(ICN.stop)}<span>Hide</span></button>`:''}${p.a>=0||SPN[p.a]?`<button class="f-hide f-block">${SVG(ICN.ban)}<span>Block</span></button>`:''}</div>`)}return}
+ const mo=e.target.closest('.f-more');if(mo){const open=MENU_AT_DOWN===el||el.querySelector('.f-menu');MENU_AT_DOWN=null;menuClose();if(!open){el.insertAdjacentHTML('beforeend',`<div class="f-menu">${p.n?`<button class="f-hide f-nt">${SVG(ICN.pen)}<span>${NOTES[cardAt(el,p).n[0]]?'Edit':'Add'} note</span></button>`:''}${p.n?`<button class="f-hide">${SVG(ICN.stop)}<span>Hide</span></button>`:''}${p.a>=0||SPN[p.a]?`<button class="f-hide f-block">${SVG(ICN.ban)}<span>Block</span></button>`:''}</div>`)}return}
+ if(e.target.closest('.f-nt')){menuClose();return A_.note(String(cardAt(el,p).n[0]))}
  if(e.target.closest('.f-block'))return blockAcc(p.a);
  if(e.target.closest('.f-hide')){menuClose();return hidePost(cardAt(el,p))}
  if(e.target.closest('.f-ph .f-av,.f-ph .f-pn b')&&!(p.sr&&document.body.classList.contains('sr-noprof')))return openAccount(p);
@@ -341,7 +342,12 @@ $('#srch').onclick=srOpen;$('#srback').onclick=()=>srClose();$('#srgear').onclic
 function srReset(){srClose(true);SR.trees=null;SR.by=null;SR.asked=false;SR.st={d:new Map(),t:new Map()};SR.open.clear();SR.last=null;SR.prog=0;SR.err=null;SR.list=[];SR.seq++;$('#sq').value='';chips();srHint()}   /* a new deck (or filter): the search starts over */
 
 /* ---- the app's calls */
+/* a note added, changed or removed: the posts showing its card are drawn again, a carousel where it was */
+function renote(m){const was=NOTES;NOTES=m;document.querySelectorAll('.f-post').forEach(el=>{const p=postOf(el),b=el.querySelector('.f-pb');
+ if(!p||!p.n||!b||b.classList.contains('f-load')||!slides(p).some(c=>was[c.n[0]]!==m[c.n[0]]))return;
+ const x=b.querySelector('.f-car')?.scrollLeft||0;b.innerHTML=bodyHTML(p);settle(el);const c=b.querySelector('.f-car');if(c)c.scrollLeft=x})}
 const R={
+ notes(m){renote(m)},
  theme(t,dark){document.documentElement.dataset.theme=t;document.body.classList.toggle('night_mode',dark);document.body.classList.toggle('nightMode',dark);
   document.body.style.setProperty('--bgc',getComputedStyle(document.body).backgroundColor)},
  feed(d){DATA.paths=d.paths;SET.source=!!d.source;SET.expl=d.expl!==false;SET.tags=!!d.tags;F.acc=d.acc;F.posts=[];F.groups=d.groups;F.saved=new Set(d.saved||[]);F.hp.cm=d.hcm||[];F.fol=new Set(d.fol||[]);$('#posts').innerHTML='';svClose(true);pfClose(true);srReset();rings();

@@ -145,6 +145,7 @@ class MainActivity : ComponentActivity() {
                     rs.importTypes?.let { ImportPanel(rs, it) }
                     rs.deckChange?.let { pizza.kulhad.medslave.ui.ChangePanel(rs, it) }
                     if (rs.importing) pizza.kulhad.medslave.ui.ImportProgress(rs)
+                    rs.noteFor?.let { pizza.kulhad.medslave.ui.NoteEdit(rs, it) }
                     rs.dialog?.let { DialogBox(rs, it) }
                     if (rs.updater.offer != null) pizza.kulhad.medslave.ui.UpdateBox(rs)
                     if (rs.updater.notes != null && rs.updater.offer == null) pizza.kulhad.medslave.ui.NotesBox(rs) // What's new, after an update
@@ -172,6 +173,7 @@ class MainActivity : ComponentActivity() {
                 BackHandler(rs.tutorial) { rs.tutorial = false }
                 BackHandler(rs.importTypes != null || rs.deckChange != null || rs.importing) { rs.importCancel() }
                 BackHandler(rs.updater.notes != null && rs.updater.offer == null) { rs.updater.notes = null }
+                BackHandler(rs.noteFor != null) { rs.noteFor = null }
                 BackHandler(rs.dialog != null) { if (rs.dialog?.cancel == true) rs.dialog = null }
             }
         }
@@ -196,6 +198,7 @@ class MainActivity : ComponentActivity() {
             !rs.progressOpen &&
             !rs.settingsOpen &&
             rs.dialog == null &&
+            rs.noteFor == null &&
             rs.reels.sheet == null &&
             !rs.tutorial
         ) {
