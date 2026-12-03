@@ -71,4 +71,12 @@ class OrderTest {
         assertEquals(ns.map { it.id }.sorted(), p.q.map { it.id })
         assertNull(p.seed)
     }
+
+    @Test fun aMissedCardGoesBehindTheCardsThatWillBeShown() {
+        val q = (0 until 100).toList()
+        assertEquals(23, Order.requeueAt(q, 2, 20) { true })
+        /* every fifth card gets through: 20 of them are 100 places on, past the end */
+        assertEquals(100, Order.requeueAt(q, 0, 20) { it % 5 == 0 })
+        assertEquals(16, Order.requeueAt(q, 0, 3) { it % 5 == 0 })
+    }
 }

@@ -224,9 +224,15 @@ class Rs(val ctx: Context) {
         }
         store.mapSet(AGK, s.place, if (l.length() > 0) l else null)
     }
+
+    /** whether next() will stop at a queued card (a card not yet drawn: any of its note's cards that isn't hidden) */
+    private fun shows(x: Item) = (x.pin || rf?.invoke(x.n) != false) &&
+        if (x.rq || x.pin) !feed.isHidden(x.n.id, x.o) else x.n.ords.any { !feed.isHidden(x.n.id, it) }
+
     private fun requeue(c: Cur): Item? {
         val s = S ?: return null
-        val at = minOf(s.q.size, s.i + 1 + Order.RQMIN + (Math.random() * (Order.RQMAX - Order.RQMIN + 1)).toInt())
+        val gap = Order.RQMIN + (Math.random() * (Order.RQMAX - Order.RQMIN + 1)).toInt()
+        val at = Order.requeueAt(s.q, s.i, gap) { shows(it) }
         val x = Item(c.n, true, c.o)
         s.q.add(at, x)
         saveAgain()
@@ -327,6 +333,7 @@ class Rs(val ctx: Context) {
             return
         }
         store.set(RK, deck.all.ps)
+        store.dropReelsPlace()
         if (!study) {
             /* changed from the Menu or the feed: Reels starts on it when it's next opened */
             S = null

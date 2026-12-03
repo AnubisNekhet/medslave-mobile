@@ -10,6 +10,15 @@ object Order {
     const val RQMIN = 20
     const val RQMAX = 40
 
+    /** where a card missed at i goes back into q: behind the next gap cards that will be shown (the ones a reels feed or Hide skips
+     don't count), or at the end when there aren't that many */
+    internal fun <T> requeueAt(q: List<T>, i: Int, gap: Int, shows: (T) -> Boolean): Int {
+        var j = i + 1
+        var left = gap
+        while (j < q.size && left > 0) if (shows(q[j++])) left--
+        return j
+    }
+
     fun newSeed(): String {
         val b = ByteArray(SEEDL)
         SecureRandom().nextBytes(b)

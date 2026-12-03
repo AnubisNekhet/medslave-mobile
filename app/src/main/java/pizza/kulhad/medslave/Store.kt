@@ -85,6 +85,12 @@ class Store(ctx: Context) {
         mapSet(OK, REELSIG, sig)
     }
 
+    /** the reels feed was changed: Reels' place, order and missed cards go, even if the picks are put back before Reels is next opened */
+    fun dropReelsPlace() {
+        listOf(LK, OK, AGK).forEach { k -> mapSet(k, REELAT, null) }
+        mapSet(OK, REELSIG, "-") // matches no signature, and isn't empty (which would adopt a deck's old place)
+    }
+
     /** one deck's saved places, orders and missed cards (keys starting with pre) go */
     fun dropProgressOf(pre: String) {
         listOf(LK, OK, AGK).forEach { k ->
