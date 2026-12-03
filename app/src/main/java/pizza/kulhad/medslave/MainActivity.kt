@@ -14,7 +14,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ime
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -150,8 +152,12 @@ class MainActivity : ComponentActivity() {
                 BackHandler(rs.study) { rs.home() }
                 /* Reels Mode's home: back leaves the Menu view for the feed, and closes an open story */
                 BackHandler(!rs.study && rs.set.reels && rs.tab != "feed") { rs.tab = "feed" }
-                /* the search view: back closes a picker, then the view (a profile opened from it closes first) */
-                BackHandler(!rs.study && rs.set.reels && rs.feed.searchOpen && !rs.feed.profileOpen && !rs.feed.storyOpen) { rs.feed.web.srBack() }
+                /* the search view: back puts the keyboard away, then closes a picker, then the view (a profile opened from it closes first).
+                   some phones hand the app the swipe that closes the keyboard: while any of it is still showing, that's all back does */
+                val ime = WindowInsets.ime
+                BackHandler(!rs.study && rs.set.reels && rs.feed.searchOpen && !rs.feed.profileOpen && !rs.feed.storyOpen) {
+                    if (ime.getBottom(dn) > 0) rs.feed.web.srBlur() else rs.feed.web.srBack()
+                }
                 BackHandler(!rs.study && rs.set.reels && rs.feed.profileOpen && !rs.feed.storyOpen) { rs.feed.web.closeProfile() }
                 BackHandler(!rs.study && rs.set.reels && rs.feed.storyOpen) { rs.feed.web.close() }
                 BackHandler(rs.picker != null || rs.heatOpen || rs.creditsOpen || rs.settingsOpen || rs.progressOpen) {

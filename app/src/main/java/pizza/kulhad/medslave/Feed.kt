@@ -109,6 +109,7 @@ class FeedWeb(ctx: Context, f: Feed) : Page(ctx, "feed.html", false, { FeedBridg
     fun sres(j: String) = js("R.sres($j)")
     fun strees(j: String) = js("R.strees($j)")
     fun srBack() = js("R.srBack()")
+    fun srBlur() = js("R.srBlur()")
     fun sprog(pct: Int) = js("R.sprog($pct)") // the index being built (%)
 
     /** the app tour: where these controls are (App.rects), and the feed held still while it shows */
