@@ -16,6 +16,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,6 +27,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -1218,6 +1221,37 @@ fun UpdateBox(rs: Rs) {
             Row(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Btn("Later", enabled = u.progress < 1f, h = 37.dp, size = 15.sp, pad = 16.dp) { u.later() }
                 Btn("Update", p = true, enabled = !busy, h = 37.dp, size = 15.sp, pad = 16.dp) { u.update() }
+            }
+        }
+    }
+}
+
+/* ---------------------------------------------------------------- a deck fetched again from its link: what changes, before it's replaced */
+@Composable
+fun ChangePanel(rs: Rs, c: pizza.kulhad.medslave.DeckChange) {
+    Popup(
+        "Update “${c.name}”",
+        onClose = { rs.importCancel() },
+        footer = {
+            Column(Modifier.fillMaxWidth().solidLine(P.divider, true).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Txt("Your place and card order in this deck start again.", size = 13.sp, color = P.faint)
+                Row(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Btn("Cancel", h = 37.dp, size = 15.sp, pad = 16.dp) { rs.importCancel() }
+                    Btn("Update", p = true, h = 37.dp, size = 15.sp, pad = 16.dp) { rs.updateGo() }
+                }
+            }
+        }
+    ) {
+        LazyColumn(Modifier.weight(1f, fill = false).fillMaxWidth(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 10.dp)) {
+            listOf("Removed cards" to c.removed, "Added cards" to c.added, "Updated cards" to c.updated).forEach { (title, l) ->
+                item { Head("$title (${l.sumOf { it.cards }})") }
+                if (l.isEmpty()) item { Txt("None", size = 14.sp, color = P.faint, modifier = Modifier.padding(bottom = 8.dp)) }
+                itemsIndexed(l) { i, h ->
+                    Column(Modifier.fillMaxWidth().then(if (i > 0) Modifier.dashedBottom(P.divider, top = true) else Modifier).padding(vertical = 10.dp)) {
+                        Txt(h.text, size = 14.4.sp)
+                        Txt(listOfNotNull(h.path.ifEmpty { null }, if (h.cards > 1) "${h.cards} cards" else null).joinToString(" · "), size = 12.sp, color = P.faint)
+                    }
+                }
             }
         }
     }

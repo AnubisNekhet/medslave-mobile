@@ -48,6 +48,12 @@ class ImporterTest {
         assertTrue(out.contains("<b>ok</b>"))
     }
 
+    @Test fun htmlKeepsTableClasses() {
+        val t = "<table class=\"nostyle wide\"><tr class=\"r\"><td class='tablebox'><span class=\"x\" style=\"color: red\">a</span></td></tr></table>"
+        val out = html(t, mutableSetOf(), SpanColors(1))
+        listOf("class=\"nostyle wide\"", "class=\"r\"", "class='tablebox'", "class=\"x\"").forEach { assertTrue(it, it in out) }
+    }
+
     @Test fun htmlPointsImagesAtTheMediaFolderAndDropsSounds() {
         val used = HashSet<String>()
         val out = html("<img src=\"a%20b.png\"> [sound:x.mp3] <img src=\"https://e.com/c.png\">", used, SpanColors(1))

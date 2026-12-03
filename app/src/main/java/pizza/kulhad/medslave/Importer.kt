@@ -220,6 +220,9 @@ class Importer(private val ctx: Context, private val say: (String, Float?) -> Un
     }
 
     private var fetched = false
+    private var link = "" // the link fetched, kept in the deck: fetched again, it updates that deck
+    private val tmpDb = File(ctx.filesDir, "deck.db.tmp")
+    private val tmpMedia = File(ctx.filesDir, "media.tmp")
 
     /** a deck from a link: downloaded into the package file (redirects followed; Google Drive and Dropbox share links made direct) */
     fun fetch(link: String) {
@@ -287,6 +290,7 @@ class Importer(private val ctx: Context, private val say: (String, Float?) -> Un
             c.disconnect()
         }
         fetched = true
+        this.link = link.trim()
     }
 
     /** uri: a file picked; null after fetch() */
@@ -408,8 +412,9 @@ class Importer(private val ctx: Context, private val say: (String, Float?) -> Un
         return types
     }
 
-    /** existing: the note ids of the decks already here (a deck mostly made of them is one that's already imported) */
-    fun build(map: Map<String, Choice>, existing: Set<Long> = emptySet()): Meta {
+    /** decks: the folders of the decks already here. null: the package was added as a deck of its own. otherwise it came from a link and
+     is one of them again: nothing is saved yet, [apply] does that once the changes are confirmed */
+    fun build(map: Map<String, Choice>, decks: List<File> = emptyList()): DeckChange? {
         say("Reading cards…", 8f)
         class CD(val o: ArrayList<Int> = ArrayList(), val id: ArrayList<Long> = ArrayList(), var did: Long = 0)
         val cd = HashMap<Long, CD>()
@@ -418,23 +423,23 @@ class Importer(private val ctx: Context, private val say: (String, Float?) -> Un
             x.o.add(c.getInt(1))
             x.id.add(c.getLong(2))
         }
-        /* a deck mostly made of notes already here is one that's already imported: refused before any work is done */
-        if (existing.isNotEmpty()) {
-            var all = 0
-            var dup = 0
+        /* a link import of a deck that's here updates it. otherwise a deck mostly made of notes already here is one that's already
+           imported: refused before any work is done */
+        var target: Have? = null
+        if (decks.isNotEmpty()) {
+            val mine = HashSet<Long>()
             rows("SELECT id, mid FROM notes") { r ->
                 val id = r.getLong(0)
                 val p = map[r.getLong(1).toString()]
-                if (p != null && p.k.isNotEmpty() && cd.containsKey(id)) {
-                    all++
-                    if (id in existing) dup++
-                }
+                if (p != null && p.k.isNotEmpty() && cd.containsKey(id)) mine.add(id)
             }
-            if (all > 0 && dup * 2 > all) throw ImportError("This deck is already imported (Settings › Decks).")
+            val have = decks.mapNotNull { DeckStore.have(it) }
+            if (fetched) target = updateTarget(link, mine, have)
+            if (target == null && mine.isNotEmpty() && mine.count { id -> have.any { id in it.ids } } * 2 > mine.size) {
+                throw ImportError("This deck is already imported (Settings › Decks). To update it, add it from a link.")
+            }
         }
         check()
-        val tmpDb = File(ctx.filesDir, "deck.db.tmp")
-        val tmpMedia = File(ctx.filesDir, "media.tmp")
         tmpMedia.deleteRecursively()
         tmpMedia.mkdirs()
         val out = DeckStore.create(tmpDb)
@@ -594,6 +599,7 @@ class Importer(private val ctx: Context, private val say: (String, Float?) -> Un
             info("pc", JSONArray(pc.toList()).toString())
             info("subjects", JSONArray(names).toString())
             info("meta", meta.json())
+            if (fetched) info("link", link)
             if (root != null) info("root", root)
             info("mcq", JSONArray(mcqIds).toString()) // the parent deck that was dropped: the deck's name on the Menu
             say("Getting search ready…", 97f)
@@ -602,13 +608,18 @@ class Importer(private val ctx: Context, private val say: (String, Float?) -> Un
             out.endTransaction()
             out.close()
             check()
+            target?.let {
+                say("Comparing with your deck…", 99f)
+                val old = File(DeckStore.root(ctx), it.id)
+                return diffDecks(it.id, DeckStore.nameOf(old), old, tmpDb, tmpMedia)
+            }
             val dir = DeckStore.newDir(ctx)
             dir.mkdirs() // a deck of its own, next to the others
-            if (!tmpDb.renameTo(java.io.File(dir, "deck.db")) || !tmpMedia.renameTo(java.io.File(dir, "media"))) {
+            if (!tmpDb.renameTo(File(dir, "deck.db")) || !tmpMedia.renameTo(File(dir, "media"))) {
                 dir.deleteRecursively()
                 throw ImportError("Couldn’t save the deck.")
             }
-            return meta
+            return null
         } catch (e: Throwable) {
             runCatching {
                 if (out.inTransaction()) out.endTransaction()
@@ -620,7 +631,14 @@ class Importer(private val ctx: Context, private val say: (String, Float?) -> Un
         }
     }
 
+    /** a confirmed update: the built deck takes the old one's folder */
+    fun apply(c: DeckChange) {
+        if (!DeckStore.replace(ctx, c.id, tmpDb, tmpMedia)) throw ImportError("Couldn’t save the deck.")
+    }
+
     fun close() {
+        tmpDb.delete()
+        tmpMedia.deleteRecursively()
         runCatching { col?.close() }
         col = null
         runCatching { zip?.close() }

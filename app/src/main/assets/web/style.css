@@ -373,9 +373,10 @@ body.night_mode {
   font-size: var(--font-size-small);
 }
 
-/* an extra note inside a cloze takes the cloze's colour, without the bold */
+/* an extra note inside a cloze: faded, without the bold */
 .cloze .extra {
-  color: inherit;
+  color: var(--close-fg-extra);
+  opacity: 0.8;
   font-weight: normal;
 }
 
@@ -460,6 +461,21 @@ tr td:first-child, tr th:first-child { border-left-width: 2px;}
 tr td:last-child, tr th:last-child { border-right-width: 2px;}*/
 tr:nth-of-type(odd) {
   background-color: var(--card-box-shadow);
+}
+
+/* a deck's table.nostyle: no lines or fills, except on its .tablebox parts */
+table.nostyle {
+  border-color: transparent !important;
+}
+table.nostyle td,
+table.nostyle th,
+table.nostyle tr {
+  border-color: transparent;
+  background: transparent;
+}
+table.nostyle .tablebox {
+  background: var(--card-box-shadow);
+  border: 2px solid var(--card-border);
 }
 
 /* -------------------------------------------------- HYPERLINKS */
@@ -1067,7 +1083,7 @@ html:not(.mobile) .extra img:active {
 }
 
 /*# sourceMappingURL=style.css.map */
-.card.card.night_mode th{background-color:color-mix(in srgb,var(--card-bg) 72%,#000)}   /* table headings: a shade under the theme's card colour (was the default theme's #242426 in every theme) */
+.card.card.night_mode th:where(:not(table.nostyle th)){background-color:color-mix(in srgb,var(--card-bg) 72%,#000)}   /* table headings: a shade under the theme's card colour (was the default theme's #242426 in every theme) */
 
 /* ---- medslave layout ---- */
 

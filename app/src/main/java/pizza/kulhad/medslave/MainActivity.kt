@@ -143,6 +143,7 @@ class MainActivity : ComponentActivity() {
                     if (rs.addDeck) AddDeck(rs)
                     if (rs.feed.pickOpen) pizza.kulhad.medslave.ui.FilterPick(rs)
                     rs.importTypes?.let { ImportPanel(rs, it) }
+                    rs.deckChange?.let { pizza.kulhad.medslave.ui.ChangePanel(rs, it) }
                     if (rs.importing) pizza.kulhad.medslave.ui.ImportProgress(rs)
                     rs.dialog?.let { DialogBox(rs, it) }
                     if (rs.updater.offer != null) pizza.kulhad.medslave.ui.UpdateBox(rs)
@@ -169,7 +170,7 @@ class MainActivity : ComponentActivity() {
                 }
                 BackHandler(rs.reels.sheet != null) { if (rs.reels.qr) rs.reels.qr = false else rs.reels.close() }
                 BackHandler(rs.tutorial) { rs.tutorial = false }
-                BackHandler(rs.importTypes != null || rs.importing) { rs.importCancel() }
+                BackHandler(rs.importTypes != null || rs.deckChange != null || rs.importing) { rs.importCancel() }
                 BackHandler(rs.updater.notes != null && rs.updater.offer == null) { rs.updater.notes = null }
                 BackHandler(rs.dialog != null) { if (rs.dialog?.cancel == true) rs.dialog = null }
             }

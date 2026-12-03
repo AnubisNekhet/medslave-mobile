@@ -103,7 +103,8 @@ class Rs(val ctx: Context) {
     /** the import's progress screen: its current step and percent (null while it can't tell, e.g. copying the file) */
     var impStep by mutableStateOf("")
     var impPct by mutableStateOf<Float?>(null)
-    val importing get() = importer != null && importTypes == null
+    val importing get() = importer != null && importTypes == null && deckChange == null
+    var deckChange by mutableStateOf<DeckChange?>(null) // a deck update waiting to be confirmed
     var importTypes by mutableStateOf<List<ImportType>?>(null)
     private var importer by mutableStateOf<Importer?>(null)
 
@@ -137,6 +138,7 @@ class Rs(val ctx: Context) {
     private var pendingLink: String? = null // a deck link that opened the app before the decks loaded
     fun loadDeck() {
         io.execute {
+            DeckStore.recover(ctx)
             DeckStore.migrate(ctx)?.let { store.prefixProgress(it) } // the single deck from before: into its own folder, its progress along
             val d = DeckStore.load(ctx)
             post {
@@ -317,6 +319,7 @@ class Rs(val ctx: Context) {
         dialog == null &&
         updater.notes == null &&
         importTypes == null &&
+        deckChange == null &&
         !importing &&
         !addDeck &&
         !creditsOpen &&
@@ -911,10 +914,19 @@ class Rs(val ctx: Context) {
         impPct = 8f
         io.execute {
             try {
-                imp.build(map, DeckStore.ids(ctx))
+                val c = imp.build(map, DeckStore.dirs(ctx))
+                if (c != null && !c.none) {
+                    post { if (importer === imp) deckChange = c }
+                    return@execute
+                }
                 imp.close()
                 post {
-                    if (importer === imp) {
+                    if (importer === imp && c != null) {
+                        importer = null
+                        busy = false
+                        dkMsg = ""
+                        dialog = Dlg("“${c.name}” is already up to date.")
+                    } else if (importer === imp) {
                         importer = null
                         busy = false
                         last = null
@@ -927,8 +939,52 @@ class Rs(val ctx: Context) {
             }
         }
     }
+
+    /** the changes confirmed: the deck is replaced and its progress starts again */
+    fun updateGo() {
+        val imp = importer ?: return
+        val c = deckChange ?: return
+        deckChange = null
+        importer = null // nothing left to cancel
+        dkMsg = "Updating…"
+        io.execute {
+            val err = runCatching { imp.apply(c) }.exceptionOrNull()
+            imp.close()
+            if (err != null) {
+                post {
+                    busy = false
+                    dkMsg = ""
+                    dialog = Dlg("Update failed: ${err.message ?: err}")
+                }
+            } else {
+                reloadWithout(c.id) { dkMsg = "Updated" }
+            }
+        }
+    }
+
+    /** on the io thread, after a deck was deleted or replaced: its progress and the session are dropped and the decks loaded again */
+    private fun reloadWithout(id: String, then: () -> Unit = {}) {
+        val d = DeckStore.load(ctx)
+        post {
+            store.dropProgressOf("$id/")
+            last = null
+            S = null
+            cur = null
+            fin = null
+            held = null
+            ahead.clear()
+            study = false
+            busy = false
+            dkMsg = ""
+            deck = d
+            web.init(d.paths, set.source, set.tags, set.hidex)
+            clozeOpts()
+            then()
+        }
+    }
     fun importCancel() {
         val imp = importer ?: return
+        deckChange = null
         imp.cancelled = true
         importer = null
         importTypes = null
@@ -941,6 +997,7 @@ class Rs(val ctx: Context) {
         if (importer !== imp) return
         importer = null
         importTypes = null
+        deckChange = null
         busy = false
         dkMsg = ""
         if (e is InterruptedException) return
@@ -960,21 +1017,7 @@ class Rs(val ctx: Context) {
             busy = true
             io.execute {
                 DeckStore.delete(ctx, id)
-                val d = DeckStore.load(ctx)
-                post {
-                    store.dropProgressOf("$id/")
-                    last = null
-                    S = null
-                    cur = null
-                    fin = null
-                    ahead.clear()
-                    study = false
-                    busy = false
-                    dkMsg = ""
-                    deck = d
-                    web.init(d.paths, set.source, set.tags, set.hidex)
-                    clozeOpts()
-                }
+                reloadWithout(id)
             }
         }
     }

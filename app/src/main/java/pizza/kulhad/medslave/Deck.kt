@@ -314,11 +314,52 @@ object DeckStore {
         bigQuery(d, sql, args).use { c -> while (c.moveToNext()) f(c.getLong(0), c.getString(1) ?: "") }
     }
 
-    /** every note id in a deck folder (an import checks it isn't a deck that's already here) */
-    fun ids(ctx: Context): Set<Long> {
-        val out = HashSet<Long>()
-        dirs(ctx).forEach { d -> runCatching { SQLiteDatabase.openDatabase(File(d, "deck.db").path, null, SQLiteDatabase.OPEN_READONLY).use { db -> db.rawQuery("SELECT id FROM notes", null).use { c -> while (c.moveToNext()) out.add(c.getLong(0)) } } } }
-        return out
+    /** a deck's note ids and the link it came from, for an import to compare with; null: it can't be read */
+    internal fun have(dir: File): Have? = runCatching {
+        SQLiteDatabase.openDatabase(File(dir, "deck.db").path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
+            val ids = HashSet<Long>()
+            db.rawQuery("SELECT id FROM notes", null).use { c -> while (c.moveToNext()) ids.add(c.getLong(0)) }
+            Have(dir.name, info(db, "link"), ids)
+        }
+    }.getOrNull()
+
+    private fun info(db: SQLiteDatabase, k: String): String? = db.rawQuery("SELECT v FROM info WHERE k=?", arrayOf(k)).use { c -> if (c.moveToFirst()) c.getString(0) else null }
+
+    /** a deck's name as the Menu has it: its dropped main deck, else the package's */
+    fun nameOf(dir: File): String = runCatching {
+        SQLiteDatabase.openDatabase(File(dir, "deck.db").path, null, SQLiteDatabase.OPEN_READONLY).use { db -> info(db, "root") ?: Meta.of(info(db, "meta"))?.name }
+    }.getOrNull() ?: "this deck"
+
+    private fun replaced(ctx: Context) = File(ctx.filesDir, "replaced")
+
+    /** the new deck.db and media/ take a deck's folder; the old one is kept aside until they're in */
+    fun replace(ctx: Context, id: String, db: File, media: File): Boolean {
+        val dir = File(root(ctx), id)
+        val aside = File(replaced(ctx), id)
+        aside.deleteRecursively()
+        replaced(ctx).mkdirs()
+        if (!dir.renameTo(aside)) return false
+        val ok = dir.mkdirs() && media.renameTo(File(dir, "media")) && db.renameTo(File(dir, "deck.db"))
+        if (ok) {
+            aside.deleteRecursively()
+        } else {
+            dir.deleteRecursively()
+            aside.renameTo(dir)
+        }
+        return ok
+    }
+
+    /** an update the app was closed in the middle of: the old deck goes back unless the new one made it in */
+    fun recover(ctx: Context) {
+        replaced(ctx).listFiles()?.forEach { old ->
+            val dir = File(root(ctx), old.name)
+            if (!File(dir, "deck.db").exists()) {
+                dir.deleteRecursively()
+                old.renameTo(dir)
+            } else {
+                old.deleteRecursively()
+            }
+        }
     }
 
     /** one deck's folder goes */
