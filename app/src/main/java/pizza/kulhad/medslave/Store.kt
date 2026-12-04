@@ -134,24 +134,24 @@ class Settings(private val st: Store) {
     var reveal by mutableStateOf("pop") // none | pop | up
     var theme by mutableStateOf("default")
     var accent by mutableStateOf(-1) // the accent: an index into the theme's accents(); -1 = the theme's blue, the default (Settings › Appearance)
-    var redlike by mutableStateOf(true) // likes in Instagram red instead of the accent, on by default (Settings › Appearance, Reels Mode; stored as likered)
+    var redlike by mutableStateOf(true) // likes in Instagram red instead of the accent, on by default (Settings › Reels; stored as likered)
     var likemiss by mutableStateOf(false) // Reels Mode: Like is the "missed it" button and Repost is hidden (Settings › Reviewing); off: Repost
     var missswipe by mutableStateOf(true) // Reels Mode: Repost or Like swipes on by itself (Settings › Reviewing › Swipe after answering wrong); off: the card stays, marked
-    var fakeload by mutableStateOf(true) // pretend-online waits: post placeholders, comment and refresh delays (Settings › Appearance)
+    var fakeload by mutableStateOf(true) // pretend-online waits: post placeholders, comment and refresh delays (Settings › Reels)
     var mode by mutableStateOf("auto") // light or dark: auto (the phone's) | light | dark (Settings › Appearance › Mode)
     var reels by mutableStateOf(true) // on for a first visit
-    var feedreels by mutableStateOf(false) // the feed's posts and stories follow the reels feed, off by default (Settings › Feed)
+    var feedreels by mutableStateOf(false) // the feed's posts and stories follow the reels feed, off by default (Settings › Reels)
     var source by mutableStateOf(false)
     var goff by mutableStateOf(setOf<String>()) // music genres switched off
-    var nocom by mutableStateOf(false) // Reels Mode: hide comments (Settings › Appearance)
+    var nocom by mutableStateOf(false) // Reels Mode: hide comments (Settings › Reels)
     var tags by mutableStateOf(false) // show a card's tags at its bottom (Settings › Reviewing)
     var hidex by mutableStateOf(true) // an MCQ's explanation on the back of its answer card, on by default (Settings › Reviewing; stored as exback)
     var volkeys by mutableStateOf(false) // the volume keys answer cards (Settings › Reviewing)
     var clozebtn by mutableStateOf(false) // sequential clozes step by a button, not a tap on the cloze (Settings › Reviewing)
-    var srnoprof by mutableStateOf(true) // Reels Mode: search hits show their deck path, not the account (Settings › Appearance › Hide Profiles in Search View)
+    var srnoprof by mutableStateOf(true) // Reels Mode: search hits show their deck path, not the account (Settings › Reels › Hide Profiles in Search View)
     var avatar by mutableStateOf("waves") // Reels Mode's account avatars: waves | solid (Settings › Appearance › Profile style)
-    var autoupdate by mutableStateOf(false) // a newer release downloads and installs by itself, off by default (Settings › Updates; stored as autoinstall)
-    var autoscroll by mutableStateOf(false) // Reels Mode: the bot button under Save, which moves through the reels by itself (Settings › Autoscroll)
+    var autoupdate by mutableStateOf(false) // a newer release downloads and installs by itself, off by default (Settings › Progress, Updates & Help; stored as autoinstall)
+    var autoscroll by mutableStateOf(false) // Reels Mode: the bot button under Save, which moves through the reels by itself (Settings › Reels › Autoscroll)
     var scrollq by mutableStateOf(6f) // …seconds it waits on a question (SCROLLS)
     var scrolla by mutableStateOf(4f) // …and on an answer
 

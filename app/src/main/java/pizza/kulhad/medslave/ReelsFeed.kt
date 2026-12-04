@@ -214,7 +214,7 @@ abstract class Picks(protected val rs: Rs) {
     }
 }
 
-/** which cards reels draw from. the feed's posts and stories follow it too when Settings › Feed › Use reels filter is on */
+/** which cards reels draw from. the feed's posts and stories follow it too when Settings › Reels › Use reels filter is on */
 class ReelsFeed(rs: Rs) : Picks(rs) {
     override val title = "Reels feed"
 

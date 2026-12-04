@@ -101,7 +101,7 @@ class Rs(val ctx: Context) {
     var cur by mutableStateOf<Cur?>(null)
     var stage by mutableIntStateOf(0)
     var fin by mutableStateOf<Fin?>(null)
-    private var tut = store.get(SEEN) == null // the tutorial hasn't been shown (or was reset in Settings › Reviewing)
+    private var tut = store.get(SEEN) == null // the tutorial hasn't been shown (or was reset in Settings › Progress, Updates & Help)
     private var last: Note? = null
 
     // import

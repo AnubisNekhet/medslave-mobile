@@ -80,7 +80,7 @@ class Updater(private val rs: Rs) {
         look(manual = false)
     }
 
-    /** Settings › Updates: the status line under the check button ("Checking…", "You have the latest version", …) */
+    /** Settings › Progress, Updates & Help: the status line under the check button ("Checking…", "You have the latest version", …) */
     var lookMsg by mutableStateOf("")
     var checking by mutableStateOf(false)
 

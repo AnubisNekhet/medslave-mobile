@@ -220,6 +220,17 @@ fun pal(theme: String, dark: Boolean): Pal = if (theme == "you") {
     }
 }
 
+/** the colour of a cloze on the cards (--cloze-fg in style.css and You.css), for Settings' preview */
+fun clozeColor(theme: String, dark: Boolean): Color = when (theme) {
+    "you" -> pal(theme, dark).accent
+    "amoled" -> c(if (dark) "#ffd60a" else "#2563eb")
+    "ctp" -> c(if (dark) "#f9e2af" else "#df8e1d")
+    "tokyo" -> c(if (dark) "#e0af68" else "#e49320")
+    "nord" -> c(if (dark) "#ebcb8b" else "#5e81ac")
+    "dracula" -> c(if (dark) "#f1fa8c" else "#644ac9")
+    else -> c(if (dark) "#f9e2af" else "#e49320")
+}
+
 val LocalPal = staticCompositionLocalOf { pal("default", true) }
 val P: Pal @Composable get() = LocalPal.current
 

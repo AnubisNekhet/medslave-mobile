@@ -54,7 +54,7 @@ import pizza.kulhad.medslave.Rs
 /* ---------------------------------------------------------------- the app tour (instruction.md): the first time the Menu, and in Reels Mode
    the feed, show with a deck loaded, a coach mark walks through their controls. the screen dims, a spotlight cuts out round one control, a
    finger circle shows the gesture (tap, hold, swipe) and one line says what it does. nothing behind it ever opens: every touch goes to the
-   tour (any tap = next). parts: "menu", "feed"; seen ones kept in medslave:tour; Settings › Reviewing › Show the tutorial again resets them */
+   tour (any tap = next). parts: "menu", "feed"; seen ones kept in medslave:tour; Settings › Progress, Updates & Help › Show the tutorial again resets them */
 
 /** a step: the target's key (Rs.tourRects), its line, the gesture ('t' tap, 'h' hold, 's' swipe), and whether its spotlight is round */
 class TStep(val key: String, val text: String, val g: Char = 't', val round: Boolean = false)

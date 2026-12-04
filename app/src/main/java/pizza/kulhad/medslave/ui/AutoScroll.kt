@@ -11,7 +11,7 @@ import androidx.compose.ui.platform.LocalView
 import kotlinx.coroutines.delay
 import pizza.kulhad.medslave.Rs
 
-/* Autoscroll (Reels Mode, the bot button): after Settings › Autoscroll's wait the question is revealed (a sequential cloze one step per
+/* Autoscroll (Reels Mode, the bot button): after Settings › Reels › Autoscroll's wait the question is revealed (a sequential cloze one step per
    wait) and, after the answer's, the reel moves on, as a swipe up would. the wait starts over after a touch, and holds while anything
    is open over the card or the app is in the background. the screen stays on while it runs */
 @Composable

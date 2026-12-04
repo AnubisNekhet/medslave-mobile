@@ -349,7 +349,7 @@ fun ReelOverlay(rs: Rs) {
                         }
                     )
                 }
-                /* Autoscroll (Settings › Autoscroll): the bot starts and stops it, in the accent while it's running */
+                /* Autoscroll (Settings › Reels › Autoscroll): the bot starts and stops it, in the accent while it's running */
                 if (rs.set.autoscroll) {
                     Act(onClick = { rs.autoOn = !rs.autoOn }) { Icon(Ic.BOT, 25.dp, if (rs.autoOn) P.hi else P.text, if (rs.autoOn) 2.6f else 2f) }
                 }
@@ -915,7 +915,7 @@ private fun QrPopup(rs: Rs) {
     }
 }
 
-/** a like's colour: the accent, or Instagram red (Settings › Appearance › Red likes) */
+/** a like's colour: the accent, or Instagram red (Settings › Reels › Red likes) */
 @Composable fun likeC(rs: Rs) = if (rs.set.redlike) HEART else P.hi
 
 /** the logo spinning, the loading mark: two quick turns (eased in and out), then a moment upright, and again */

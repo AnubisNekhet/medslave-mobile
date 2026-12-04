@@ -1535,7 +1535,7 @@ button.rp .rp-x{animation:rpX .26s .14s cubic-bezier(.3,1.7,.5,1) both}
 .mcq-col.open .mcq-chev svg{transform:rotate(180deg)}
 .mcq-exc>.prettify-field{margin:.7em .8em}
 
-/* Hide explanation: an MCQ answer with its explanation on the back, the same size as the answer card */
+/* MCQ explanation style: an MCQ answer with its explanation on the back, the same size as the answer card */
 .mcq-flip{perspective:1400px}
 .mcq-rot{display:grid;transform-style:preserve-3d;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
 .mcq-rot{position:relative}

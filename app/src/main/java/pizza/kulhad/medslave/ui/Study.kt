@@ -267,11 +267,11 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.cardGest
             }
         } // at its end as the finger landed and as it lifted
         else if (!multi && rs.stage == 1 && abs(dx) > 50 && abs(dx) > abs(dy) * 1.2f) {
-            rs.web.turn("y", if (dx > 0) 1 else -1) // sideways: an MCQ answer turns over (Hide explanation)
+            rs.web.turn("y", if (dx > 0) 1 else -1) // sideways: an MCQ answer turns over (MCQ explanation style)
         }
         if (!rs.leaving && lastGlow != 0f) rs.web.glow(0f)
     } else if (!flip && !drag && !multi && rs.stage == 1 && abs(dy) > 50 && abs(dy) > abs(dx) * 1.2f && (dy < 0 && bot || dy > 0 && top)) {
-        rs.web.turn("x", if (dy < 0) 1 else -1) // Tinder: up or down turns an MCQ answer over (Hide explanation)
+        rs.web.turn("x", if (dy < 0) 1 else -1) // Tinder: up or down turns an MCQ answer over (MCQ explanation style)
     } else if (drag) {
         val v = abs(dx) / (tUp - t0 + 1)
         if (abs(dx) > 100 || v > .6f) {

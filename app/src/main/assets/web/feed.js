@@ -107,7 +107,7 @@ document.addEventListener('click',e=>{const c=e.target.closest('.f-hg i[data-k]'
 
 /* ---- "online" loading: a post's card starts as a shimmering placeholder and turns up after a believable delay, mostly .2–.9s, now
    and then up to ~2s, once it scrolls near; more posts take a moment too. it's all local, it just shouldn't look it */
-const LAG=()=>F.nofake?0:Math.random()<.15?900+Math.random()*1300:200+Math.random()*700;   /* no fake loading (Settings › Appearance): straight away */
+const LAG=()=>F.nofake?0:Math.random()<.15?900+Math.random()*1300:200+Math.random()*700;   /* no fake loading (Settings › Reels): straight away */
 function skel(){const w=[[86,64,72],[78,92,58,66],[70,88],[90,60,80,50]][Math.random()*4|0];
  return `<div class="f-sk" style="min-height:${120+Math.random()*110|0}px">${w.map(x=>`<i style="width:${x}%"></i>`).join('')}</div>`}
 function arrive(b){if(b.dataset.t)return;b.dataset.t=1;const el0=b.closest('.f-post');setTimeout(()=>{const el=b.closest('.f-post');if(!el)return;const p=postOf(el);if(!p)return;
@@ -347,10 +347,10 @@ const R={
   const keep=l=>l.filter(g=>!(SPN[g.a]&&hs.has(SPN[g.a]))&&(g.items=g.items.filter(it=>!hit(it.n))).length);F.groups=keep(F.groups);if(F.next)F.next=keep(F.next);if(!SV.on)rings()},
  savedSet(l){F.saved=new Set(l);document.querySelectorAll('.f-post').forEach(x=>{const q=postOf(x),b=x.querySelector('.f-sv');if(q&&q.n&&b)b.classList.toggle('on',F.saved.has(q.n[0]+':'+q.o))})},   /* saved from Reels */
  opts(source,expl,tags){SET.source=!!source;SET.expl=expl!==false;SET.tags=!!tags},   /* Settings › Reviewing (cards drawn from now on) */
- fake(v){F.nofake=!v},   /* Settings › Appearance › Loading animations */
+ fake(v){F.nofake=!v},   /* Settings › Reels › Loading animations */
  nocom(v){document.body.classList.toggle('nocom',!!v)},
- srnoprof(v){document.body.classList.toggle('sr-noprof',!!v);subs(SRL)},   /* Settings › Appearance › Hide Profiles in Search View: a hit's deck path in place of its account */
- avatars(solid){document.body.classList.toggle('av-solid',!!solid)},   /* Settings › Appearance › Profile style: plain avatars, no waves */   /* Settings › Appearance › Hide comments */
+ srnoprof(v){document.body.classList.toggle('sr-noprof',!!v);subs(SRL)},   /* Settings › Reels › Hide Profiles in Search View: a hit's deck path in place of its account */
+ avatars(solid){document.body.classList.toggle('av-solid',!!solid)},   /* Settings › Appearance › Profile style: plain avatars, no waves */   /* Settings › Reels › Hide comments */
  close(){svClose()},
  replay(){SONG=null;tune()},   /* the feed is back on screen: its song again */
  /* the songs that are on changed (a genre or playlist switched, a playlist edited): a post's or story's song that's no longer on is

@@ -98,7 +98,7 @@ class FeedWeb(ctx: Context, f: Feed) : Page(ctx, "feed.html", false, { FeedBridg
     fun heat(j: String) = js("R.heat($j)")
     fun refreshed(j: String) = js("R.refreshed($j)")
     fun nocom(v: Boolean) = js("R.nocom($v)")
-    fun srnoprof(v: Boolean) = js("R.srnoprof($v)") // Settings › Appearance › Hide Profiles in Search View
+    fun srnoprof(v: Boolean) = js("R.srnoprof($v)") // Settings › Reels › Hide Profiles in Search View
     fun avatars(solid: Boolean) = js("R.avatars($solid)") // Settings › Appearance › Profile style
     fun fake(v: Boolean) = js("R.fake($v)")
 
@@ -194,7 +194,7 @@ class Feed(val rs: Rs) {
         return bySrc.getOrPut(s * 4096L + src + 1) { d.subjects[s].notes.filter { (src < 0 || it.src == src) && (f == null || f.ok(it)) } }
     }
 
-    /* ---- Settings › Feed › Use reels filter (off: every deck): posts, stories and profiles come only from what the reels feed lets
+    /* ---- Settings › Reels › Use reels filter (off: every deck): posts, stories and profiles come only from what the reels feed lets
        through. worked out for every note when the feed is made */
     private class Only(val deck: Deck, private val set: BooleanArray) {
         fun ok(n: Note) = deck.indexOf(n.id).let { it >= 0 && set[it] }

@@ -52,7 +52,7 @@ function mcqFace(m,A,pi,key){if(MQ.key!=key){MQ.key=key;MQ.picked=null;MQ.order=
 /* an MCQ explanation's chevron (mcqIn) folds it open and shut; a listener, not an onclick: the pages' CSP allows no inline script */
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.mcq-col>.mcq-chev');if(b){e.stopPropagation();b.parentNode.classList.toggle('open')}},true);
 function youVars(css){let s=document.getElementById('you-vars');if(!s){s=document.createElement('style');s.id='you-vars';document.head.appendChild(s)}s.textContent=css}
-let EXIN=false,TURN=false;   /* TURN: the reviewer can turn an MCQ answer over to its explanation (Hide explanation) */
+let EXIN=false,TURN=false;   /* TURN: the reviewer can turn an MCQ answer over to its explanation (MCQ explanation style) */
 /* the answer card with the explanation on its back: both sides share one grid cell, so they're the same height (the taller one, up to the
    card's cap) and each scrolls on its own */
 const mcqTurn=(fr,m)=>`<div class="mcq-flip"><div class="mcq-rot"><div class="mcq-side mcq-front">${fr}</div><div class="mcq-side mcq-back"><div class="prettify-flashcard mcq-exb"><div class="prettify-field center-text extra">${m.extra}</div></div></div></div></div>`;   /* feed posts: the explanation inside the MCQ card, as before */

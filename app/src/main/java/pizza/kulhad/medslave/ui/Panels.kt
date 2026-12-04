@@ -84,7 +84,7 @@ import pizza.kulhad.medslave.THEMES
 /* ---------------------------------------------------------------- settings (#sp): a menu of Appearance, Reviewing, Data */
 @Composable
 fun SettingsPanel(rs: Rs) {
-    val names = mapOf("ap" to "Appearance", "rv" to "Reviewing", "fd" to "Feed", "mp" to "Music Playlist", "as" to "Autoscroll", "hd" to "Hidden cards", "hs" to "Hidden subjects", "dk" to "Decks", "up" to "Updates", "pg" to "Progress")
+    val names = mapOf("ap" to "Appearance", "rv" to "Reviewing", "fd" to "Feed", "rl" to "Reels", "mp" to "Music Playlist", "hd" to "Hidden cards", "hs" to "Hidden subjects", "dk" to "Decks", "pg" to "Progress, Updates & Help")
     androidx.activity.compose.BackHandler(rs.settingsSec != null) { rs.settingsSec = upOf(rs.settingsSec) }
     Popup({ SettingsTitle(rs, names) }, { rs.settingsOpen = false }) { SettingsBody(rs, names) }
 }
@@ -114,60 +114,38 @@ private fun SettingsBody(rs: Rs, names: Map<String, String>) {
             }.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
             when (sec) {
-                null -> listOf("ap" to Ic.PALETTE, "rv" to Ic.CARDS, "dk" to Ic.DB, "fd" to Ic.HOME, "pg" to Ic.HISTORY, "mp" to Ic.NOTE, "as" to Ic.BOT, "up" to Ic.UPDATE).forEachIndexed { i, (k, ic) ->
-                    /* Music Playlist isn't a section: it opens the music sheet over Settings. it and Autoscroll are Reels Mode's, so only there */
-                    if (k == "mp") {
-                        if (rs.set.reels) SecRow(rs, names, i, k, ic) { rs.reels.open("music") }
-                    } else if (k != "as" || rs.set.reels) {
-                        SecRow(rs, names, i, k, ic)
-                    }
-                }
+                null -> listOf("ap" to Ic.PALETTE, "rv" to Ic.CARDS, "dk" to Ic.DB, "fd" to Ic.HOME, "rl" to Ic.REELS, "pg" to Ic.HISTORY)
+                    .filter { it.first != "rl" || rs.set.reels }.forEachIndexed { i, (k, ic) -> SecRow(rs, names, i, k, ic) }
                 "fd" -> {
                     rs.feed.hiddenTick // the counts follow the lists
-                    Row2("Use reels filter", if (rs.set.feedreels) "Posts and stories follow the reels feed (long press Home)" else "Posts and stories come from all decks") {
-                        Switch(rs.set.feedreels) {
-                            rs.set.feedreels = it
-                            rs.set.save()
-                            rs.feed.sync()
-                        }
-                    }
-                    SecRow(rs, names, 1, "hd", Ic.STOP, rs.feed.hidden().size)
-                    SecRow(rs, names, 2, "hs", Ic.BAN, rs.feed.hiddenSubjects().size)
+                    SecRow(rs, names, 0, "hd", Ic.STOP, rs.feed.hidden().size)
+                    SecRow(rs, names, 1, "hs", Ic.BAN, rs.feed.hiddenSubjects().size)
                 }
                 "ap" -> Appearance(rs)
                 "rv" -> {
                     Row2("Ordered mode") { Switch(rs.set.ordered) { rs.setOrdered(it) } }
                     val opts = { cardOpts(rs) }
                     if (rs.deck.hasMcq) {
-                        Row2("Hide explanation", if (rs.set.flip) "On the back of the answer: swipe sideways to turn it over" else "On the back of the answer: swipe up or down to turn it over") {
-                            Switch(rs.set.hidex) {
-                                rs.set.hidex = it
-                                rs.web.hidex(it)
-                                opts()
-                            }
-                        }
+                        Row2("MCQ explanation style")
+                        Choice(listOf(true to "On the back", false to "Below"), rs.set.hidex, {
+                            rs.set.hidex = it
+                            rs.web.hidex(it)
+                            opts()
+                        }) { ExplainDemo(it, rs.set.flip) }
                     }
-                    Row2("Next cloze", if (rs.set.clozebtn) "Cards with one-by-one clozes: a button at the bottom reveals the next" else "Cards with one-by-one clozes: tap the pulsing cloze to reveal it")
-                    Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                        listOf(false to "Tap the cloze", true to "Button").forEach { (v, l) ->
-                            Btn(l, Modifier.weight(1f), p = rs.set.clozebtn == v, h = 37.dp, size = 14.4.sp) {
-                                rs.set.clozebtn = v
-                                rs.clozeOpts()
-                                opts()
-                            }
-                        }
-                    }
+                    Row2("Next cloze")
+                    Choice(listOf(false to "Tap the cloze", true to "Button"), rs.set.clozebtn, {
+                        rs.set.clozebtn = it
+                        rs.clozeOpts()
+                        opts()
+                    }) { ClozeDemo(it, clozeColor(rs.set.theme, P.dark)) }
                     if (rs.set.reels) {
-                        Row2("Missed it button", if (rs.set.likemiss) "In reels, Like marks a card as missed. Repost is hidden" else "In reels, Repost marks a card as missed")
-                        Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                            listOf(false to "Repost", true to "Like").forEach { (v, l) ->
-                                Btn(l, Modifier.weight(1f), p = rs.set.likemiss == v, h = 37.dp, size = 14.4.sp) {
-                                    rs.set.likemiss = v
-                                    rs.set.save()
-                                }
-                            }
-                        }
-                        Row2("Swipe after answering wrong", if (rs.set.likemiss) "Like swipes to the next card by itself" else "Repost swipes to the next card by itself") {
+                        Row2("Missed it button")
+                        Choice(listOf(false to "Repost", true to "Like"), rs.set.likemiss, {
+                            rs.set.likemiss = it
+                            rs.set.save()
+                        }) { ReelsDemo(it) }
+                        Row2("Swipe after answering wrong") {
                             Switch(rs.set.missswipe) {
                                 rs.set.missswipe = it
                                 rs.set.save()
@@ -180,26 +158,19 @@ private fun SettingsBody(rs: Rs, names: Map<String, String>) {
                             rs.set.save()
                         }
                     }
-                    var tdone by remember { mutableStateOf(false) }
-                    LaunchedEffect(tdone) {
-                        if (tdone) {
-                            delay(1500)
-                            tdone = false
-                        }
-                    }
-                    Row2("Show the tutorial again", "The app tour and the swipe demo show again") {
-                        Btn(if (tdone) "Done" else "Reset", enabled = !tdone, h = 37.dp, size = 14.4.sp, pad = 18.dp) {
-                            rs.resetTutorial()
-                            tdone = true
-                        }
-                    }
                 }
                 "hd" -> HiddenSec(rs)
                 "hs" -> HiddenSubjSec(rs)
                 "dk" -> DecksSec(rs)
-                "up" -> UpdatesSec(rs)
-                "as" -> AutoScrollSec(rs)
-                "pg" -> ProgressSec(rs)
+                "rl" -> ReelsSec(rs, names)
+                "pg" -> {
+                    Head("Progress")
+                    ProgressSec(rs)
+                    Head("Updates")
+                    UpdatesSec(rs)
+                    Head("Help")
+                    HelpSec(rs)
+                }
             }
         }
     }
@@ -215,7 +186,7 @@ private fun cardOpts(rs: Rs) {
 
 private fun secs(v: Float) = "${if (v % 1 == 0f) v.toInt().toString() else v.toString()} s"
 
-/** Settings › Autoscroll: the bot button on or off, and its waits */
+/** Settings › Reels › Autoscroll: the bot button on or off, and its waits */
 @Composable
 private fun AutoScrollSec(rs: Rs) {
     Row2("Enable autoscroll", "Adds a bot button under Save in reels. Tap it to start or stop") {
@@ -231,7 +202,7 @@ private fun AutoScrollSec(rs: Rs) {
     Slider(rs.set.scrolla, SCROLLS, SCROLLSTEP, { rs.set.scrolla = it }) { rs.set.save() }
 }
 
-/** Settings › Updates: auto updates (off by default) and a check for a newer release now */
+/** Settings › Progress, Updates & Help › Updates: auto updates (off by default) and a check for a newer release now */
 @Composable
 private fun UpdatesSec(rs: Rs) {
     val u = rs.updater
@@ -485,38 +456,6 @@ private fun Appearance(rs: Rs) {
             cardOpts(rs)
         }
     }
-    if (rs.set.reels) {
-        Row2("Red likes", "Likes in Instagram red instead of the accent") {
-            Switch(rs.set.redlike) {
-                rs.set.redlike = it
-                rs.set.save()
-            }
-        }
-    }
-    if (rs.set.reels) {
-        Row2("Loading animations", "Placeholders and short waits, as if the feed were online") {
-            Switch(rs.set.fakeload) {
-                rs.set.fakeload = it
-                rs.set.save()
-            }
-        }
-    }
-    if (rs.set.reels) {
-        Row2("Hide comments", "No comment buttons or comments in the feed and on reels") {
-            Switch(rs.set.nocom) {
-                rs.set.nocom = it
-                rs.set.save()
-            }
-        }
-    }
-    if (rs.set.reels) {
-        Row2("Hide Profiles in Search View", "Search results show their deck path instead of an account") {
-            Switch(rs.set.srnoprof) {
-                rs.set.srnoprof = it
-                rs.set.save()
-            }
-        }
-    }
 }
 
 /** two story circles (the ring in the text colour, the avatar inside), in the given profile style */
@@ -530,6 +469,199 @@ private fun AvatarDemo(waves: Boolean) {
                 if (waves) Waves(col)
                 Icon(ic, 22.dp, Color(0xFF1E1E2E))
             }
+        }
+    }
+}
+
+/** Settings › Reels (Reels Mode only): the reels filter, how the feed and reels look, autoscroll and the music */
+@Composable
+private fun ReelsSec(rs: Rs, names: Map<String, String>) {
+    Row2("Use reels filter", if (rs.set.feedreels) "Posts and stories follow the reels feed (long press Home)" else "Posts and stories come from all decks") {
+        Switch(rs.set.feedreels) {
+            rs.set.feedreels = it
+            rs.set.save()
+            rs.feed.sync()
+        }
+    }
+    Row2("Red likes", "Likes in Instagram red instead of the accent") {
+        Switch(rs.set.redlike) {
+            rs.set.redlike = it
+            rs.set.save()
+        }
+    }
+    Row2("Hide comments", "No comment buttons or comments in the feed and on reels") {
+        Switch(rs.set.nocom) {
+            rs.set.nocom = it
+            rs.set.save()
+        }
+    }
+    Row2("Loading animations", "Placeholders and short waits, as if the feed were online") {
+        Switch(rs.set.fakeload) {
+            rs.set.fakeload = it
+            rs.set.save()
+        }
+    }
+    Row2("Hide Profiles in Search View", "Search results show their deck path instead of an account") {
+        Switch(rs.set.srnoprof) {
+            rs.set.srnoprof = it
+            rs.set.save()
+        }
+    }
+    Head("Autoscroll")
+    AutoScrollSec(rs)
+    Gap(8.dp)
+    /* not a section: it opens the music sheet over Settings */
+    SecRow(rs, names, 1, "mp", Ic.NOTE) { rs.reels.open("music") }
+}
+
+/** Settings › Progress, Updates & Help › Help */
+@Composable
+private fun HelpSec(rs: Rs) {
+    var tdone by remember { mutableStateOf(false) }
+    LaunchedEffect(tdone) {
+        if (tdone) {
+            delay(1500)
+            tdone = false
+        }
+    }
+    Row2("Show the tutorial again", "The app tour and the swipe demo show again") {
+        Btn(if (tdone) "Done" else "Reset", enabled = !tdone, h = 37.dp, size = 14.4.sp, pad = 18.dp) {
+            rs.resetTutorial()
+            tdone = true
+        }
+    }
+}
+
+/** a setting with two choices, as tiles with a looping preview each, like Review style's */
+@Composable
+private fun Choice(opts: List<Pair<Boolean, String>>, now: Boolean, pick: (Boolean) -> Unit, demo: @Composable (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+        opts.forEach { (v, l) -> Tile(l, now == v, modifier = Modifier.weight(1f), small = true, onClick = { pick(v) }) { demo(v) } }
+    }
+}
+
+/** a line of text in a preview */
+@Composable
+private fun Bar(w: androidx.compose.ui.unit.Dp, color: Color = P.text.copy(alpha = .25f)) = Box(Modifier.size(w, 5.dp).clip(RoundedCornerShape(3.dp)).background(color))
+
+/** the previews' card, with room for what's drawn on it */
+@Composable
+private fun DemoCard(m: Modifier = Modifier, w: androidx.compose.ui.unit.Dp = 64.dp, h: androidx.compose.ui.unit.Dp = 78.dp, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    val s = RoundedCornerShape(6.dp)
+    Column(m.size(w, h).clip(s).border(1.5.dp, P.text.copy(alpha = .35f), s).background(P.card).padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically), content = content)
+}
+
+/** Next cloze: two hidden clozes ([...], in the cards' cloze colour) open one after the other, by a tap on the pulsing one or on the
+ button under them */
+@Composable
+private fun ClozeDemo(button: Boolean, ink: Color) {
+    val t by rememberInfiniteTransition(label = "cz").animateFloat(0f, 1f, infiniteRepeatable(tween(3200, easing = LinearEasing)), label = "cz")
+    val first = t >= .28f && t < .94f
+    val second = t >= .66f && t < .94f
+    val pulse = kotlin.math.abs(kotlin.math.sin(t * 12f * Math.PI.toFloat()))
+
+    @Composable fun cloze(w: androidx.compose.ui.unit.Dp, open: Boolean, next: Boolean) {
+        val glow = if (next && !button) P.text.copy(alpha = .22f * pulse) else Color.Transparent
+        Box(Modifier.height(9.dp).clip(RoundedCornerShape(3.dp)).background(glow), contentAlignment = Alignment.CenterStart) {
+            if (open) Bar(w, ink) else Txt("[...]", size = 9.sp, bold = true, color = ink, lh = 9.sp)
+        }
+    }
+    Box(Modifier.height(104.dp), contentAlignment = Alignment.Center) {
+        DemoCard(h = 90.dp) {
+            Bar(48.dp)
+            cloze(30.dp, first, !first)
+            Bar(40.dp)
+            cloze(36.dp, second, first && !second)
+            if (button) {
+                val down = t in .24f..(.32f) || t in .62f..(.70f)
+                Box(Modifier.fillMaxWidth().height(14.dp).clip(RoundedCornerShape(4.dp)).background(P.text.copy(alpha = if (down) .35f else .14f)), contentAlignment = Alignment.Center) { Bar(20.dp, P.text.copy(alpha = .6f)) }
+            }
+        }
+        /* the finger: on the button both times, or from the first cloze to the second */
+        val fs = seg(t, 0f to 1.6f, .16f to 1.6f, .26f to 1f, .36f to 1.4f, .54f to 1.4f, .64f to 1f, 1f to 1.4f)
+        val fy = if (button) 28f else seg(t, 0f to -6f, .40f to -6f, .56f to 20f, 1f to 20f)
+        Tap(
+            Modifier.graphicsLayer {
+                translationX = (if (button) 6f else -4f) * density
+                translationY = fy * density
+                scaleX = fs * .8f
+                scaleY = fs * .8f
+                alpha = seg(t, 0f to 0f, .14f to 0f, .24f to 1f, .32f to 1f, .42f to 0f, .52f to 0f, .62f to 1f, .70f to 1f, .80f to 0f, 1f to 0f)
+            }
+        )
+    }
+}
+
+/** MCQ explanation style: on the back, a swipe turns the answered MCQ over to it (sideways in Flip and Reels, up in Tinder); below, it's a card of its
+ own that comes in under the answer */
+@Composable
+private fun ExplainDemo(hidden: Boolean, flip: Boolean) {
+    val t by rememberInfiniteTransition(label = "ex").animateFloat(0f, 1f, infiniteRepeatable(tween(3600, easing = LinearEasing)), label = "ex")
+    val ease = androidx.compose.animation.core.FastOutSlowInEasing
+
+    @Composable fun options(right: Boolean) {
+        Bar(44.dp)
+        listOf(false, true, false).forEach { r ->
+            Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(3.dp)).background(if (r && right) P.green.copy(alpha = .8f) else P.text.copy(alpha = .14f)))
+        }
+    }
+    Box(Modifier.height(104.dp), contentAlignment = Alignment.Center) {
+        if (hidden) {
+            /* over to the explanation (30–48%), held, and back (76–94%) */
+            val deg = 180f * (ease.transform(seg(t, 0f to 0f, .30f to 0f, .48f to 1f, 1f to 1f)) + ease.transform(seg(t, 0f to 0f, .76f to 0f, .94f to 1f, 1f to 1f)))
+            val back = deg % 360f in 90f..270f
+            DemoCard(
+                Modifier.graphicsLayer {
+                    if (flip) rotationY = deg else rotationX = -deg
+                    cameraDistance = 8 * density
+                },
+                h = 84.dp
+            ) {
+                if (back) {
+                    Column(
+                        Modifier.graphicsLayer { if (flip) rotationY = 180f else rotationX = 180f }.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) { listOf(48.dp, 40.dp, 46.dp, 28.dp).forEach { Bar(it, P.accent.copy(alpha = .6f)) } }
+                } else {
+                    options(true)
+                }
+            }
+            val go = seg(t, 0f to 0f, .20f to 0f, .38f to 1f, 1f to 1f)
+            Tap(
+                Modifier.graphicsLayer {
+                    translationX = (if (flip) 20f - 40f * go else 8f) * density
+                    translationY = (if (flip) 12f else 24f - 40f * go) * density
+                    scaleX = .8f
+                    scaleY = .8f
+                    alpha = seg(t, 0f to 0f, .12f to 0f, .20f to 1f, .36f to 1f, .44f to 0f, 1f to 0f)
+                }
+            )
+        } else {
+            /* an option is tapped (22%): it's marked, and the explanation's card comes in below */
+            val answered = t >= .26f && t < .94f
+            val a = seg(t, 0f to 0f, .30f to 0f, .44f to 1f, .86f to 1f, .94f to 0f, 1f to 0f)
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                DemoCard(Modifier.graphicsLayer { translationY = (1 - a) * 15 * density }, h = 64.dp) { options(answered) }
+                DemoCard(
+                    Modifier.graphicsLayer {
+                        alpha = a
+                        translationY = (1 - a) * 10 * density
+                    },
+                    h = 28.dp
+                ) {
+                    Bar(46.dp, P.accent.copy(alpha = .6f))
+                }
+            }
+            val fs = seg(t, 0f to 1.6f, .12f to 1.6f, .24f to 1f, 1f to 1f)
+            Tap(
+                Modifier.graphicsLayer {
+                    translationX = 8 * density
+                    translationY = 4 * density
+                    scaleX = fs * .8f
+                    scaleY = fs * .8f
+                    alpha = seg(t, 0f to 0f, .10f to 0f, .20f to 1f, .28f to 1f, .36f to 0f, 1f to 0f)
+                }
+            )
         }
     }
 }
@@ -628,16 +760,17 @@ private fun FlipDemo() {
     }
 }
 
-/** Reels: Repost is pressed (red, the arrows turn, a cross pops in), then the card and its buttons scroll up and the next one rises in */
+/** Reels: Repost is pressed (red, the arrows turn, a cross pops in), or with like the heart (it fills red and pops; no Repost), then the
+ card and its buttons scroll up and the next one rises in */
 @Composable
-private fun ReelsDemo() {
+private fun ReelsDemo(like: Boolean = false) {
     val t by rememberInfiniteTransition(label = "rl").animateFloat(0f, 1f, infiniteRepeatable(tween(3600, easing = LinearEasing)), label = "rl")
     val turn = seg(t, 0f to 0f, .22f to 0f, .34f to 1f, 1f to 1f)
     val x = seg(t, 0f to 0f, .27f to 0f, .35f to 1f, 1f to 1f)
     val s = androidx.compose.animation.core.FastOutSlowInEasing.transform(seg(t, 0f to 0f, .42f to 0f, .70f to 1f, 1f to 1f))
     Box(Modifier.height(104.dp).fillMaxWidth().clipToBounds()) {
         val fs = seg(t, 0f to 1.6f, .10f to 1.6f, .20f to 1f, 1f to 1f)
-        ReelSlide(Modifier.graphicsLayer { translationY = -s * size.height }, turn, x) {
+        ReelSlide(Modifier.graphicsLayer { translationY = -s * size.height }, turn, x, like) {
             Tap(
                 Modifier.graphicsLayer {
                     scaleX = fs * .8f
@@ -646,32 +779,49 @@ private fun ReelsDemo() {
                 }
             )
         }
-        ReelSlide(Modifier.graphicsLayer { translationY = (1 - s) * size.height }, 0f, 0f)
+        ReelSlide(Modifier.graphicsLayer { translationY = (1 - s) * size.height }, 0f, 0f, like)
     }
 }
 
 @Composable
-private fun ReelSlide(m: Modifier, turn: Float, x: Float, tap: @Composable () -> Unit = {}) {
+private fun ReelSlide(m: Modifier, turn: Float, x: Float, like: Boolean, tap: @Composable () -> Unit = {}) {
     Box(m.fillMaxSize(), contentAlignment = Alignment.Center) {
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             Mini()
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Icon(Ic.HEART, 13.dp, P.text)
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(Ic.REPOST, 15.dp, if (turn > 0f) HEART else P.text, modifier = Modifier.graphicsLayer { rotationZ = turn * 180f })
-                    if (x > 0f) {
+                if (like) {
+                    Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {
+                        val pop = 1f + .45f * kotlin.math.sin(x.coerceIn(0f, 1f) * Math.PI.toFloat())
                         Icon(
-                            Ic.CROSS,
+                            Ic.HEART,
                             15.dp,
-                            HEART,
-                            2.6f,
+                            if (turn > 0f) HEART else P.text,
+                            fill = turn > 0f,
                             modifier = Modifier.graphicsLayer {
-                                scaleX = x
-                                scaleY = x
+                                scaleX = pop
+                                scaleY = pop
                             }
                         )
+                        tap()
                     }
-                    tap()
+                } else {
+                    Icon(Ic.HEART, 13.dp, P.text)
+                    Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {
+                        Icon(Ic.REPOST, 15.dp, if (turn > 0f) HEART else P.text, modifier = Modifier.graphicsLayer { rotationZ = turn * 180f })
+                        if (x > 0f) {
+                            Icon(
+                                Ic.CROSS,
+                                15.dp,
+                                HEART,
+                                2.6f,
+                                modifier = Modifier.graphicsLayer {
+                                    scaleX = x
+                                    scaleY = x
+                                }
+                            )
+                        }
+                        tap()
+                    }
                 }
             }
         }

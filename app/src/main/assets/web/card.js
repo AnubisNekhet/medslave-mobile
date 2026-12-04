@@ -22,7 +22,7 @@ function draw(){const st=$('#stage');st.innerHTML='<div class="wrap">'+render()+
  {const b=$('#allClozeBtn');if(b)b.onclick=()=>revealAll(b)}syncNxt();fitX()}
 /* the card on screen: in Flip, the face showing */
 TURN=true;
-/* the card on show; an MCQ answer turned over (Hide explanation) gives the side that's facing */
+/* the card on show; an MCQ answer turned over (MCQ explanation style) gives the side that's facing */
 const card=()=>{const w=document.querySelector(FL&&stage?'#stage .flip-back,#stage .fade-back':'#stage .flip-front,#stage .fade-front,#swipe');if(!w)return null;
  const r=w.querySelector(':scope>.mcq-flip>.mcq-rot');if(r)return r.querySelector(':scope>'+(r.classList.contains('turned')?'.mcq-back':'.mcq-front')+'>.prettify-flashcard');
  return w.querySelector(':scope>.prettify-flashcard')};
