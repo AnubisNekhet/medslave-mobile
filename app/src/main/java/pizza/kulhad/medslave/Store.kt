@@ -121,7 +121,7 @@ class Store(ctx: Context) {
     }
 }
 
-val THEMES = listOf("default", "you", "ctp", "tokyo", "nord", "dracula") // you: Material You (Android 12+)
+val THEMES = listOf("default", "you", "amoled", "ctp", "tokyo", "nord", "dracula") // you: Material You (Android 12+)
 
 /* settings, as JSON under medslave:settings */
 /** Autoscroll's waits, in seconds: the sliders' ends and step */

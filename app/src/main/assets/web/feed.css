@@ -52,7 +52,7 @@ button:active,button:hover{background:none;color:inherit}
 .f-menu{display:flex;flex-direction:column;position:absolute;top:50px;right:10px;z-index:5;background:var(--card-bg);border:1px solid var(--card-border);border-radius:10px;box-shadow:var(--card-box-shadow) 0 7px 14px 0,var(--card-box-shadow) 0 3px 6px 0;padding:4px;animation:fmenu .16s cubic-bezier(.2,.8,.2,1)}
 @keyframes fmenu{from{transform:translateY(-4px) scale(.96);opacity:0}}
 .f-hide{display:flex;align-items:center;gap:10px;padding:9px 16px 9px 12px;background:none;border:0;color:var(--text-fg);font:inherit;font-size:15px;font-weight:700;border-radius:7px;-webkit-tap-highlight-color:transparent}
-.f-hide:active{background:var(--pdiv)}.f-hide svg{width:20px;height:20px;display:block;color:#ff3040}.f-nt svg{color:var(--text-fg)!important}
+.f-hide:active{background:var(--pdiv)}.f-hide svg{width:20px;height:20px;display:block;color:#ff3040}.f-nt svg{color:var(--icon-fg,var(--text-fg))!important}
 .f-post.f-gone{transition:height .34s cubic-bezier(.4,0,.2,1),margin .34s,opacity .2s;opacity:0;margin-bottom:0!important;border-width:0}
 .f-pn{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2}
 .f-pn b{font-size:14px}.f-pn small{font-size:12px;color:var(--text-fg-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -60,6 +60,10 @@ button:active,button:hover{background:none;color:inherit}
 .f-pb .prettify-flashcard{max-height:125vw;overflow:hidden;margin:0;max-width:none;border:0;border-radius:0;box-shadow:none;padding-top:.7em}
 .f-pb .prettify-field:last-of-type{margin-bottom:.9em}   /* even space above and below the answer (it has no deck path on top) */
 .f-pb.open .prettify-flashcard{max-height:none}
+/* a tapped image grows to the card's width (style.css, on :hover): its card grows with it, instead of cutting it off (a carousel card,
+   its content centred, lost its top too), and the 'more' fade gets out of the way until the image shrinks again */
+.f-pb .prettify-flashcard:has(:is(img.zoomable-image,.zoomable-image img,.extra img):hover){max-height:none}
+.f-pb:not(.open):has(:is(img.zoomable-image,.zoomable-image img,.extra img):hover) .f-pmore{display:none}
 .f-pb .prettify-flashcard:has(.mcq-col){max-height:none}   /* an MCQ post: its explanation folds itself (chevron), so no "more" on top */
 .f-pmore{display:none;position:absolute;left:0;right:0;bottom:0;height:70px;align-items:flex-end;justify-content:center;padding-bottom:10px;
  background:linear-gradient(to bottom,transparent,var(--card-bg) 70%);font-size:13px;font-weight:700;color:var(--text-fg-faint)}

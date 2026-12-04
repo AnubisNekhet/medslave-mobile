@@ -112,7 +112,7 @@ fun PicksPanel(rs: Rs, feed: Picks) {
                 listOf(Ic.CARDS to "Decks", Ic.TAG to "Tags", Ic.ADDBOX to "Presets").forEachIndexed { i, (icon, _) ->
                     val on = tab == i
                     Box(Modifier.size(51.dp, 40.dp).press(bg = if (on) P.press else null, shape = RoundedCornerShape(8.dp)) { tab = i }, contentAlignment = Alignment.Center) {
-                        Icon(icon, 22.dp, if (on) P.text else lerp(P.card, P.text.copy(alpha = 1f), .45f), if (on) 2.4f else 2f)
+                        Icon(icon, 22.dp, if (on) P.text else lerp(P.card, P.icon.copy(alpha = 1f), .45f), if (on) 2.4f else 2f)
                     }
                 }
             }

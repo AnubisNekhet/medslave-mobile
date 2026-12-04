@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.TextStyle
@@ -77,7 +78,9 @@ class Pal(
     val green: Color,
     val dark: Boolean,
     val hi: Color = text,
-    val onHi: Color = card
+    val onHi: Color = card,
+    /* what an icon asked for in the text colour is drawn in (dark Material You tints it) */
+    val icon: Color = text
 )
 
 /* hi: the fill of full-contrast buttons and a switch that's on; onHi: what sits on it. the chosen accent (Settings › Appearance) or,
@@ -93,7 +96,7 @@ fun Pal.accented(a: Color?): Pal {
     } else {
         text // dark mode: always the dark card colour on the accent
     }
-    return Pal(bg, card, text, faint, border, divider, press, accent, link, red, green, dark, a, on)
+    return Pal(bg, card, text, faint, border, divider, press, accent, link, red, green, dark, a, on, icon)
 }
 
 /** the accent in use: the chosen one, or by default the theme's blue (Dracula's cyan, Material You's main accent) */
@@ -107,6 +110,7 @@ fun accentOf(theme: String, i: Int, dark: Boolean): Color? {
             "tokyo" -> 6
             "nord" -> 6
             "dracula" -> 4
+            "amoled" -> 6
             "you" -> 0
             else -> 11
         }.coerceIn(l.indices)
@@ -116,6 +120,7 @@ fun accentOf(theme: String, i: Int, dark: Boolean): Color? {
 
 /** each theme's own accent colours, [light, dark] pairs (Settings › Appearance: the circles under Theme) */
 fun accents(theme: String): List<Pair<Color, Color>> = when (theme) {
+    "amoled" -> listOf("#dc2626" to "#ff4d5e", "#ea580c" to "#ff8a1f", "#ca8a04" to "#ffd60a", "#16a34a" to "#30e36b", "#0d9488" to "#1fe0c4", "#0891b2" to "#1fd5ff", "#2563eb" to "#3d9bff", "#7c3aed" to "#a97bff", "#db2777" to "#ff5cbc").map { c(it.first) to c(it.second) }
     "tokyo" -> listOf("#f52a65" to "#f7768e", "#b15c00" to "#ff9e64", "#8c6c3e" to "#e0af68", "#587539" to "#9ece6a", "#118c74" to "#73daca", "#007197" to "#7dcfff", "#2e7de9" to "#7aa2f7", "#9854f1" to "#bb9af7").map { c(it.first) to c(it.second) }
     "nord" -> listOf("#bf616a", "#d08770", "#ebcb8b", "#a3be8c", "#b48ead", "#8fbcbb", "#88c0d0", "#81a1c1", "#5e81ac").map { c(it) to c(it) }
     "dracula" -> listOf("#cb3a2a" to "#ff5555", "#a34d14" to "#ffb86c", "#846e15" to "#f1fa8c", "#14710a" to "#50fa7b", "#036a96" to "#8be9fd", "#644ac9" to "#bd93f9", "#a3144d" to "#ff79c6").map { c(it.first) to c(it.second) }
@@ -131,7 +136,8 @@ private fun c(s: String): Color {
 private fun mix(a: String, p: Float, b: String) = lerp(c(b), c(a), p)
 
 /** Material You (Android 12+): the phone's wallpaper colours, read as the app starts. light and dark palettes for the app, and the same
- colours as card variables for the web pages (css, injected by Page.theme) */
+ colours as card variables for the web pages (css, injected by Page.theme). the system's neutrals carry very little hue, so surfaces are
+ mixed towards the main accent; borders stay close to the card; accents are the system's, made more saturated (vivid) */
 object You {
     var light: Pal? = null
     var dark: Pal? = null
@@ -141,51 +147,55 @@ object You {
     fun load(ctx: android.content.Context) {
         if (!ok) return
         val r = android.R.color::class.java
-        fun k(n: String): Int = runCatching { ctx.getColor(r.getField(n).getInt(null)) }.getOrDefault(0xFF808080.toInt())
-        fun hx(i: Int) = String.format("#%06x", i and 0xffffff)
-        fun rgb(i: Int) = "${(i shr 16) and 255}, ${(i shr 8) and 255}, ${i and 255}"
-        fun col(i: Int) = Color(i)
-        val red = c("#d20f39")
-        val green = c("#40a02b")
-        val redD = c("#f38ba8")
-        val greenD = c("#a6e3a1")
-        light = Pal(
-            col(k("system_neutral2_50")), col(k("system_neutral1_10")), col(k("system_neutral1_900")), col(k("system_neutral2_700")), col(k("system_neutral2_200")),
-            col(k("system_neutral2_200")), col(k("system_neutral2_100")), col(k("system_accent1_600")), col(k("system_accent1_600")), red, green, false
-        )
-        dark = Pal(
-            col(k("system_neutral1_900")), col(k("system_neutral1_800")), col(k("system_neutral1_50")), col(k("system_neutral2_200")), col(k("system_neutral1_700")),
-            col(k("system_neutral1_700")), col(k("system_neutral2_700")), col(k("system_accent1_200")), col(k("system_accent1_200")), redD, greenD, true
-        )
-        fun vars(d: Boolean): String {
-            val s = if (d) {
-                mapOf(
-                    "bg" to "system_neutral1_900", "card" to "system_neutral1_800", "text" to "system_neutral1_50", "faint" to "system_neutral2_200",
-                    "sel" to "system_accent2_700", "press" to "system_neutral2_700", "border" to "system_neutral1_700", "tagfg" to "system_neutral2_100", "tag" to "system_neutral2_700",
-                    "hover" to "system_neutral2_700", "a1" to "system_accent1_200", "a1b" to "system_accent1_100", "a2" to "system_accent2_200", "a3" to "system_accent3_200"
-                )
-            } else {
-                mapOf(
-                    "bg" to "system_neutral2_50", "card" to "system_neutral1_10", "text" to "system_neutral1_900", "faint" to "system_neutral2_700",
-                    "sel" to "system_accent2_100", "press" to "system_neutral2_100", "border" to "system_neutral2_200", "tagfg" to "system_neutral2_700", "tag" to "system_neutral2_100",
-                    "hover" to "system_neutral2_50", "a1" to "system_accent1_600", "a1b" to "system_accent1_500", "a2" to "system_accent2_600", "a3" to "system_accent3_600"
-                )
-            }
-            val v = s.mapValues { k(it.value) }
-            fun h(n: String) = hx(v[n]!!)
-            val rd = if (d) "#f38ba8" else "#d20f39"
-            val gn = if (d) "#a6e3a1" else "#40a02b"
-            return "background-color:${h("bg")};--card-bg:${h("card")};--text-fg:${h("text")};--text-fg-faint:${h("faint")};--text-bg-selected:${h("sel")};--press-bg:${h("press")};" +
-                "--card-border:${h("border")};--card-box-shadow:${if (d) "#0000001f" else "#00000017"};--divider:${h("border")};--tag-fg:${h("tagfg")};--tag-bg:${h("tag")};" +
-                "--tag-fg-active:${h("text")};--tag-bg-active:${h("sel")};--hover-bg:${h("hover")};--hover-fg:${h("text")};--tag-border:transparent;--cloze-fg:${h("a1")};" +
-                "--cloze-bg:${h("card")};--link-fg:${h("a1")};--link-fg-active:${h("a1b")};--bold-fg:${h("a1")};--bold-italic-fg:${h("a1")};--italic-fg:${h("a3")};" +
-                "--h1-fg:${h("a3")};--h2-fg:${h("a2")};--h3-fg:${h("a1")};--h4-fg:$rd;--h5-fg:${h("a1b")};--h6-fg:${h("faint")};--mark-color:color-mix(in srgb,${h("a1")} 22%,transparent);" +
-                "--scheme-red:$rd;--scheme-green:$gn;--scheme-blue:${h("a1")};--ctp-text:${rgb(v["text"]!!)};--ctp-red:${rgb(c(rd).let { (it.value shr 32).toInt() })};" +
-                "--ctp-green:${rgb(c(gn).let { (it.value shr 32).toInt() })};--ctp-blue:${rgb(v["a1"]!!)};--ctp-yellow:${if (d) "249, 226, 175" else "223, 142, 29"};" +
-                "--ctp-teal:${if (d) "148, 226, 213" else "23, 146, 153"};--accent:${h("a1")}"
+        fun k(n: String) = Color(runCatching { ctx.getColor(r.getField("system_$n").getInt(null)) }.getOrDefault(0xFF808080.toInt()))
+
+        /* a stronger take on a system colour: more saturation, the same hue and lightness. a grey wallpaper's stay grey */
+        fun vivid(n: String): Color {
+            val hsl = FloatArray(3)
+            androidx.core.graphics.ColorUtils.colorToHSL(k(n).toArgb(), hsl)
+            if (hsl[1] > .08f) hsl[1] = minOf(1f, hsl[1] * 1.4f + .1f)
+            return Color(androidx.core.graphics.ColorUtils.HSLToColor(hsl))
         }
-        accents = listOf(1, 2, 3).map { col(k("system_accent${it}_600")) to col(k("system_accent${it}_200")) }
-        css = "html[data-theme=you] .card:not(.night_mode){${vars(false)}}html[data-theme=you] .card.card.night_mode,html[data-theme=you] .card.card.nightMode{${vars(true)}}"
+        fun hx(col: Color) = String.format("#%06x", col.toArgb() and 0xffffff)
+        fun rgb(col: Color) = col.toArgb().let { "${(it shr 16) and 255}, ${(it shr 8) and 255}, ${it and 255}" }
+        fun build(d: Boolean): Pair<Pal, String> {
+            val hue = k(if (d) "accent1_700" else "accent1_100") // what the surfaces are tinted with
+            val bg = if (d) lerp(k("neutral1_900"), hue, .16f) else lerp(k("neutral1_50"), hue, .5f)
+            val card = if (d) lerp(lerp(k("neutral1_900"), k("neutral1_800"), .65f), hue, .24f) else lerp(k("neutral1_10"), hue, .2f)
+            val a1 = vivid(if (d) "accent1_300" else "accent1_600")
+            val a1b = vivid(if (d) "accent1_200" else "accent1_500")
+            val a2 = vivid(if (d) "accent2_300" else "accent2_600")
+            val a3 = vivid(if (d) "accent3_300" else "accent3_600")
+            val text = k(if (d) "neutral1_50" else "neutral1_900")
+            val faint = lerp(k(if (d) "neutral2_200" else "neutral2_700"), a1, .2f)
+            val border = lerp(card, a1, if (d) .09f else .1f)
+            val divider = lerp(card, a1, if (d) .18f else .2f)
+            val press = lerp(card, a1, if (d) .15f else .12f)
+            val sel = lerp(card, a1, .3f)
+            val icon = if (d) lerp(text, a1, .45f) else text
+            val rd = c(if (d) "#ff7a9c" else "#d20f39")
+            val gn = c(if (d) "#8ee884" else "#2e9e1c")
+            val p = Pal(bg, card, text, faint, border, divider, press, a1, a1, rd, gn, d, icon = icon)
+            val v = "background-color:${hx(bg)};--card-bg:${hx(card)};--text-fg:${hx(text)};--text-fg-faint:${hx(faint)};--text-bg-selected:${hx(sel)};--press-bg:${hx(press)};" +
+                "--card-border:${hx(border)};--card-box-shadow:${if (d) "#0000001f" else "#00000012"};--divider:${hx(divider)};--tag-fg:${hx(faint)};--tag-bg:${hx(press)};" +
+                "--tag-fg-active:${hx(text)};--tag-bg-active:${hx(sel)};--hover-bg:${hx(press)};--hover-fg:${hx(text)};--tag-border:transparent;--cloze-fg:${hx(a1)};" +
+                "--cloze-bg:${hx(card)};--link-fg:${hx(a1)};--link-fg-active:${hx(a1b)};--bold-fg:${hx(a1)};--bold-italic-fg:${hx(a1)};--italic-fg:${hx(a3)};" +
+                "--h1-fg:${hx(a3)};--h2-fg:${hx(a2)};--h3-fg:${hx(a1)};--h4-fg:${hx(rd)};--h5-fg:${hx(a1b)};--h6-fg:${hx(faint)};--mark-color:color-mix(in srgb,${hx(a1)} 24%,transparent);" +
+                "--scheme-red:${hx(rd)};--scheme-green:${hx(gn)};--scheme-blue:${hx(a1)};--ctp-text:${rgb(text)};--ctp-red:${rgb(rd)};" +
+                "--ctp-green:${rgb(gn)};--ctp-blue:${rgb(a1)};--ctp-yellow:${if (d) "255, 217, 122" else "223, 142, 29"};" +
+                "--ctp-teal:${if (d) "112, 230, 214" else "23, 146, 153"};--accent:${hx(a1)};--icon-fg:${hx(icon)}"
+            return p to v
+        }
+        val l = build(false)
+        val d = build(true)
+        light = l.first
+        dark = d.first
+        accents = listOf(1, 2, 3).map { vivid("accent${it}_600") to vivid("accent${it}_300") }
+        /* dark: the feed's icons take the tint too (buttons' own states, like a red like, stay) */
+        val dk = "html[data-theme=you] .card.card.night_mode"
+        val icons = listOf(".f-gear", ".f-srb", ".f-more", ".f-pdots", ".f-sbt", ".f-pa button:not(.on)", ".f-ph .f-sv", ".f-chip", ".f-chip button", ".mcq-chev")
+        css = "html[data-theme=you] .card:not(.night_mode){${l.second}}$dk,html[data-theme=you] .card.card.nightMode{${d.second}}" +
+            icons.joinToString(",") { "$dk $it>svg" } + ",$dk #ptr{color:var(--icon-fg)}"
     }
 }
 
@@ -193,6 +203,7 @@ fun pal(theme: String, dark: Boolean): Pal = if (theme == "you") {
     (if (dark) You.dark else You.light) ?: pal("default", dark)
 } else if (!dark) {
     when (theme) {
+        "amoled" -> Pal(c("#ffffff"), c("#f6f6f8"), c("#0a0a0c"), c("#5c5c66"), c("#ebebef"), c("#dedee4"), c("#e9e9ee"), c("#2563eb"), c("#2563eb"), c("#dc2626"), c("#16a34a"), false)
         "ctp" -> Pal(c("#e6e9ef"), c("#eff1f5"), c("#4c4f69"), c("#6c6f85"), c("#bcc0cc"), c("#bcc0cc"), c("#ccd0da"), c("#8839ef"), c("#1e66f5"), c("#d20f39"), c("#40a02b"), false)
         "nord" -> Pal(c("#e5e9f0"), c("#eceff4"), c("#2e3440"), c("#4c566a"), c("#d8dee9"), c("#d8dee9"), c("#e5e9f0"), c("#5e81ac"), c("#5e81ac"), c("#bf616a"), c("#a3be8c"), false)
         "dracula" -> Pal(mix("#fffbeb", .92f, "#6c664b"), c("#fffbeb"), c("#1f1f1f"), c("#6c664b"), c("#cfcfde"), c("#cfcfde"), mix("#fffbeb", .95f, "#6c664b"), c("#644ac9"), c("#036a96"), c("#cb3a2a"), c("#14710a"), false)
@@ -200,6 +211,7 @@ fun pal(theme: String, dark: Boolean): Pal = if (theme == "you") {
     }
 } else {
     when (theme) {
+        "amoled" -> Pal(c("#000000"), c("#0c0c0e"), c("#ececef"), c("#9b9ba5"), c("#18181c"), c("#232329"), c("#1d1d22"), c("#3d9bff"), c("#62afff"), c("#ff4d5e"), c("#30e36b"), true)
         "ctp" -> Pal(c("#181825"), c("#1e1e2e"), c("#cdd6f4"), c("#a6adc8"), c("#313244"), c("#313244"), c("#313244"), c("#cba6f7"), c("#89b4fa"), c("#f38ba8"), c("#a6e3a1"), true)
         "tokyo" -> Pal(c("#16161e"), c("#1a1b26"), c("#c0caf5"), c("#a9b1d6"), c("#292e42"), c("#292e42"), c("#292e42"), c("#7aa2f7"), c("#7aa2f7"), c("#f7768e"), c("#9ece6a"), true)
         "nord" -> Pal(c("#2e3440"), c("#3b4252"), c("#eceff4"), c("#d8dee9"), c("#434c5e"), c("#434c5e"), c("#434c5e"), c("#88c0d0"), c("#88c0d0"), c("#bf616a"), c("#a3be8c"), true)

@@ -273,7 +273,7 @@ private fun FeedView(rs: Rs) {
 @Composable
 fun NavBar(rs: Rs, current: String) {
     /* the other views: a solid mid-tone (the text colour mixed into the background), never transparency */
-    val off = androidx.compose.ui.graphics.lerp(P.bg, P.text.copy(alpha = 1f), .45f)
+    val off = androidx.compose.ui.graphics.lerp(P.bg, P.icon.copy(alpha = 1f), .45f)
 
     @Composable fun item(svg: String, on: Boolean, enabled: Boolean = true, stroke: Float = 2f, tk: String? = null, long: (() -> Unit)? = null, go: () -> Unit) =
         Box(Modifier.size(51.dp, 42.dp).then(if (tk != null) Modifier.tourTarget(rs, tk) else Modifier).press(enabled, shape = RoundedCornerShape(8.dp), onLong = long, onClick = go), contentAlignment = Alignment.Center) {

@@ -395,7 +395,7 @@ private fun Appearance(rs: Rs) {
         ts.scrollTo(((i + 1) * 114 + 16) * dn.toInt() - ts.viewportSize)
     }
     Row(Modifier.fillMaxWidth().horizontalScroll(ts).padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        val tp = mapOf("default" to "Default", "you" to "Material You", "ctp" to "Catppuccin", "tokyo" to "Tokyo Night", "nord" to "Nord", "dracula" to "Dracula")
+        val tp = mapOf("default" to "Default", "you" to "Material You", "amoled" to "True Dark", "ctp" to "Catppuccin", "tokyo" to "Tokyo Night", "nord" to "Nord", "dracula" to "Dracula")
         THEMES.filter { it != "you" || pizza.kulhad.medslave.ui.You.ok }.forEach { t ->
             val l = pal(t, false)
             val d = pal(t, true)

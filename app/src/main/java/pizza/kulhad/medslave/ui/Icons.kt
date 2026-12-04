@@ -65,12 +65,16 @@ fun svgParse(src: String): List<SvgEl> = CACHE.getOrPut(src) {
 @Composable
 fun Icon(svg: String, size: Dp, color: Color, stroke: Float = 2f, fill: Boolean = false, box: Float = 24f, modifier: Modifier = Modifier, fillColor: Color = color) {
     val els = remember(svg) { svgParse(svg) }
+    val pal = LocalPal.current
+    fun tint(c: Color) = if (c == pal.text) pal.icon else c
+    val ink = tint(color)
+    val inkFill = tint(fillColor)
     Canvas(modifier.size(size)) {
         val k = this.size.width / box
         scale(k, k, pivot = androidx.compose.ui.geometry.Offset.Zero) {
             els.forEach { e ->
-                if (fill || e.fill) drawPath(e.path, fillColor, style = Fill)
-                if (!e.fill) drawPath(e.path, color, style = Stroke(stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                if (fill || e.fill) drawPath(e.path, inkFill, style = Fill)
+                if (!e.fill) drawPath(e.path, ink, style = Stroke(stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
             }
         }
     }
