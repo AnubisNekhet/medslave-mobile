@@ -94,7 +94,7 @@ class Deck(val paths: List<String>, val pc: IntArray, val subjects: List<Subject
 
     /** the notes under a node: its own path and every path below it */
     /** All decks: the first row on the Menu, every card in the deck */
-    val all = Node(-1, "All decks", emptyList(), all = true, src = src, pre = pre)
+    val all = Node(-1, "All Decks", emptyList(), all = true, src = src, pre = pre)
 
     /** the notes under a node (of this deck or of one of its parts): its own path and every path below it, only its deck's when it has one */
     fun notesFor(n: Node): List<Note> {

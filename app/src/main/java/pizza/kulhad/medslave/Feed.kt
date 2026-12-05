@@ -902,7 +902,8 @@ class Feed(val rs: Rs) {
         }
     }
 
-    /** ten hits from `at`, as posts by the account that posts each note's subject: its first card, the others after it in a carousel */
+    /** ten hits from `at`, as posts by the account that posts each note's subject: its first card, the others after it in a carousel
+     (a cloze note's cards look alike without their cloze styling: only the first). dk: its deck's name, ahead of the path */
     private fun hitPage(l: List<Note>, at: Int): JSONArray {
         val out = JSONArray()
         for (k in at until minOf(l.size, at + 10)) {
@@ -911,7 +912,8 @@ class Feed(val rs: Rs) {
             val os = n.ords.sorted()
             val p = JSONObject().put("a", accIndex(n).takeIf { it >= 0 } ?: 0).put("n", j).put("o", os[0])
                 .put("likes", 0).put("coms", 0).put("cap", "").put("cm", JSONArray()).put("t", "")
-            if (os.size > 1) p.put("more", JSONArray(os.drop(1).map { JSONObject().put("n", j).put("o", it) }))
+                .put("dk", rs.deck.parts.getOrNull(n.src)?.name ?: "")
+            if (os.size > 1 && n.k != 'c') p.put("more", JSONArray(os.drop(1).map { JSONObject().put("n", j).put("o", it) }))
             out.put(p)
         }
         return out

@@ -141,9 +141,10 @@ fun PicksPanel(rs: Rs, feed: Picks) {
                                 modifier = Modifier.fillMaxWidth().press(shape = RoundedCornerShape(10.dp)) { adding = true }.padding(start = 37.dp, end = 3.dp, top = 11.dp, bottom = 11.dp)
                             )
                         }
-                        PresetRow(if (feed.canSave) 1 else 0, "Custom", "The decks and tags you pick here", feed.using == null) { feed.use(null) }
-                        PresetRow(1, "Following", "Only accounts you follow", feed.using == FOLLOW_ID) { feed.use(FOLLOW_ID) }
-                        shelf.saved.forEachIndexed { i, x -> PresetRow(i + 2, x.name, summary(rs, x), feed.using == x.id, { shelf.drop(x.id) }) { feed.use(x.id) } }
+                        PresetRow(if (feed.canSave) 1 else 0, Picks.ALL, "Nothing filtered", !feed.any) { feed.reset() }
+                        PresetRow(1, "Custom", "The decks and tags you pick here", feed.using == null && feed.any) { feed.use(null) }
+                        PresetRow(2, "Following", "Only accounts you follow", feed.using == FOLLOW_ID) { feed.use(FOLLOW_ID) }
+                        shelf.saved.forEachIndexed { i, x -> PresetRow(i + 3, x.name, summary(rs, x), feed.using == x.id, { shelf.drop(x.id) }) { feed.use(x.id) } }
                     }
                 }
             }

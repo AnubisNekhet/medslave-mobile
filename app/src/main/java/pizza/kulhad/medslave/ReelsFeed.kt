@@ -90,6 +90,10 @@ abstract class Picks(protected val rs: Rs) {
     protected var preset by mutableStateOf<String?>(null) // FOLLOW_ID or a saved preset's id (null: custom)
     protected var ownDecks by mutableStateOf(emptyMap<String, Int>())
     protected var ownTags by mutableStateOf(emptyMap<String, Int>())
+
+    /** the name of the deck picked from the menu, while the custom picks are still just what that pick made them */
+    var picked by mutableStateOf<String?>(null)
+        protected set
     private var before = ""
 
     private val own get() = rs.shelf.saved.find { it.id == preset }
@@ -97,7 +101,12 @@ abstract class Picks(protected val rs: Rs) {
     /** the preset in use (null: custom, also when the one it was has been deleted) */
     val using: String? get() = if (preset == FOLLOW_ID) preset else own?.id
 
-    fun name(): String = if (using == FOLLOW_ID) "Following" else own?.name ?: "Custom"
+    fun name(): String = when {
+        using == FOLLOW_ID -> "Following"
+        using != null -> own?.name ?: ""
+        !any -> ALL
+        else -> picked?.takeIf { decks.keys.any { k -> rs.deck.parts.any { it.id == k.substringBefore('/') } } || rs.deck.parts.isEmpty() } ?: "Custom"
+    }
 
     /** the picks the switches show: the preset's, or the custom ones */
     val decks: Map<String, Int> get() = if (using == null) ownDecks else own?.decks.orEmpty()
@@ -130,11 +139,13 @@ abstract class Picks(protected val rs: Rs) {
 
     fun use(id: String?) {
         preset = id
+        if (id != null) picked = null
         changed()
     }
 
     /** the popup's Clear: custom, with nothing picked */
     fun reset() {
+        picked = null
         preset = null
         ownDecks = emptyMap()
         ownTags = emptyMap()
@@ -149,6 +160,7 @@ abstract class Picks(protected val rs: Rs) {
         ownDecks = if (tag) d else d.with()
         ownTags = if (tag) t.with() else t
         preset = null
+        picked = null
         changed()
     }
 
@@ -211,6 +223,9 @@ abstract class Picks(protected val rs: Rs) {
     companion object {
         const val ON = 1
         const val OFF = 2
+
+        /** what an empty set of picks is called */
+        const val ALL = "All Decks"
     }
 }
 
@@ -227,10 +242,11 @@ class ReelsFeed(rs: Rs) : Picks(rs) {
         preset = o.optString("preset").ifEmpty { null }
         ownDecks = picksIn(o, "d")
         ownTags = picksIn(o, "t")
+        picked = o.optString("n").ifEmpty { null }
     }
 
     override fun changed() {
-        rs.store.set(REELFEED, JSONObject().put("preset", preset ?: "").put("d", JSONObject(ownDecks)).put("t", JSONObject(ownTags)).toString())
+        rs.store.set(REELFEED, JSONObject().put("preset", preset ?: "").put("d", JSONObject(ownDecks)).put("t", JSONObject(ownTags)).put("n", picked ?: "").toString())
     }
 
     override fun closed(differs: Boolean) {
@@ -254,6 +270,11 @@ class ReelsFeed(rs: Rs) : Picks(rs) {
         }
         ownTags = emptyMap()
         preset = null
+        picked = when {
+            ownDecks.isEmpty() -> null
+            whole -> of.firstOrNull()?.name
+            else -> n.name
+        }
         changed()
     }
 }

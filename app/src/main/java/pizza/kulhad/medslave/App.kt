@@ -412,7 +412,7 @@ class Rs(val ctx: Context) {
     }
 
     /** the reels feed for this session (Reels Mode, one set), only when the deck opened has cards it lets through: a deck or subject outside
-     it plays in full instead of looking finished. rfName: its name (the Progress popup) */
+     it plays in full instead of looking finished. rfName: its name */
     var rf: ((Note) -> Boolean)? = null
         private set
     val rfName: String? get() = rf?.let { reelsFeed.name() }

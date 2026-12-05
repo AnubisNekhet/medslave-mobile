@@ -969,8 +969,10 @@ fun ProgressPanel(rs: Rs) {
     // own star key is its All subjects; the bare star key is All decks
     val part = rs.deck.parts.find { s.key.startsWith(it.id + "/") }
     val segs = s.key.removePrefix(part?.let { it.id + "/" } ?: "").let { if (it == "*") emptyList() else it.split(" › ") }
-    val parents = listOfNotNull(part?.name) + segs.dropLast(1)
-    val current = segs.lastOrNull() ?: if (part != null) "All subjects" else s.name
+    // a reels feed that wasn't made by picking a deck from the menu (Custom, Following, a preset) is named there instead
+    val feed = if (f != null && rs.reelsFeed.picked == null) rs.rfName else null
+    val parents = if (feed != null) emptyList() else listOfNotNull(part?.name) + segs.dropLast(1)
+    val current = feed ?: segs.lastOrNull() ?: if (part != null) "All subjects" else s.name
     val hi = P.hi
     Popup("Progress", { rs.progressOpen = false }) {
         Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -988,7 +990,6 @@ fun ProgressPanel(rs: Rs) {
                 }
                 Txt("${Math.round(p * 100)}%", size = 30.sp, bold = true, color = hi)
             }
-            rs.rfName?.let { Txt(it, size = 19.sp, bold = true, color = hi, align = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 2.dp)) }
             Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 6.dp), horizontalArrangement = Arrangement.SpaceAround) {
                 listOf(tot to "Total", done to "Done", (tot - done) to "Remaining").forEach { (n, l) ->
                     Column {

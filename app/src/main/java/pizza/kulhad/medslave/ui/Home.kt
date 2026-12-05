@@ -185,7 +185,7 @@ private fun ColumnScope.DeckPages(rs: Rs, w: Dp) {
                     Txt(label, bold = true, align = TextAlign.Center, lines = 1)
                 }
             if (parts.size > 1) btn("All subjects") { parts.getOrNull(st.currentPage)?.let { rs.go(it.tree.all) } }
-            btn("All decks") { if (parts.size > 1) rs.go(rs.deck.all) else parts.firstOrNull()?.let { rs.go(it.tree.all) } }
+            btn("All Decks") { if (parts.size > 1) rs.go(rs.deck.all) else parts.firstOrNull()?.let { rs.go(it.tree.all) } }
         }
     }
     /* every page as tall as the tallest (all are composed and measured, up to the room left), so nothing moves while swiping */

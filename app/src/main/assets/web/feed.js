@@ -36,8 +36,8 @@ const WAVE=y=>`M-40 ${y}C-15 ${y-12} 5 ${y+12} 30 ${y}S75 ${y-12} 100 ${y}S145 $
 const waveBg=a=>`url('data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none"><rect width="100" height="100" fill="${a.c}"/><g transform="rotate(-28 50 50)"><path d="${WAVE(52)}" fill="${hueStep(a.c,22)}"/><path d="${WAVE(76)}" fill="${hueStep(a.c,44)}"/></g></svg>`)}')`;
 const avatar=(a,x='')=>`<span class="f-av${x}" style="background:${a.c}"><svg class="f-wv" viewBox="0 0 100 100" preserveAspectRatio="none"><g transform="rotate(-28 50 50)"><path d="${WAVE(52)}" fill="${hueStep(a.c,22)}"/><path d="${WAVE(76)}" fill="${hueStep(a.c,44)}"/></g></svg>${SVG(a.ic)}</span>`;
 function reviewHTML(n,o){cur={n,o};stage=1;FL=false;return `<div class="wrap"><div class="tinder-swipe tinder-swipe--answer">${face(true)}</div></div>`}   /* a story: as the reviewer draws it */
-function answerHTML(n,o){cur={n,o};stage=1;FL=false;EXIN=true;const tg=SET.tags;SET.tags=false;const h=face(true);SET.tags=tg;EXIN=false;   /* no tags on a post: its caption has them as hashtags */
- return h.replace(/^(<div class="prettify-flashcard[^"]*">)<div class="prettify-deck">[\s\S]*?<\/div>(?:<hr[^>]*>|<div class="prettify-divider[^"]*"><\/div>)/,'$1')}   /* a post: no deck path on the card */
+function answerHTML(n,o,plain){cur={n,o};stage=1;FL=false;EXIN=true;PLAIN=!!plain;const tg=SET.tags;SET.tags=false;const h=face(true);SET.tags=tg;EXIN=false;PLAIN=false;   /* no tags on a post: its caption has them as hashtags */
+ return h.replace(/^(<div class="prettify-flashcard[^"]*">)<div class="prettify-deck">[\s\S]*?<\/div>(?:<hr[^>]*>|<div class="prettify-divider[^"]*"><\/div>)/,'$1')}   /* a post: no deck path on the card. plain (a search hit): clozes as ordinary text */
 function settle(el){imgs(el);mj(el);el.querySelectorAll('.f-pb').forEach(clip);subs(el)}
 function clip(b){if(b.classList.contains('open')||b.closest('#srl'))return;   /* a search hit is never folded: its cards show in full */
  /* a carousel whose cards don't all fit drops to its first card (with 'more' if that needs it) */
@@ -48,8 +48,8 @@ function clip(b){if(b.classList.contains('open')||b.closest('#srl'))return;   /*
 const CHEV='<div class="f-pmore"><button class="mcq-chev" aria-label="Show more"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button></div>';
 const slides=p=>p.single||!p.more||!p.more.length?[{n:p.n,o:p.o}]:[{n:p.n,o:p.o}].concat(p.more);
 const mid=h=>h.replace(/^(<div class="prettify-flashcard[^"]*">)([\s\S]*)(<\/div>)$/,'$1<div class="f-mid">$2</div>$3');
-function bodyHTML(p){if(p.day)return dayHTML(p);if(p.cd!=null)return cdHTML(p);if(p.hy)return `<div class="f-cd f-hy"><b class="f-wave" style="--c:${YACC.c};background-image:${waveBg(YACC)}">Wait!</b><span>Have you hydrated yourself? Go take a sip of water right now.</span></div>`;const s=slides(p);if(s.length<2)return answerHTML(p.n,p.o)+CHEV;
- return `<div class="f-car">${s.map(c=>`<div class="f-sl">${mid(answerHTML(c.n,c.o))}</div>`).join('')}</div>`}
+function bodyHTML(p){if(p.day)return dayHTML(p);if(p.cd!=null)return cdHTML(p);if(p.hy)return `<div class="f-cd f-hy"><b class="f-wave" style="--c:${YACC.c};background-image:${waveBg(YACC)}">Wait!</b><span>Have you hydrated yourself? Go take a sip of water right now.</span></div>`;const s=slides(p);if(s.length<2)return answerHTML(p.n,p.o,p.sr)+CHEV;
+ return `<div class="f-car">${s.map(c=>`<div class="f-sl">${mid(answerHTML(c.n,c.o,p.sr))}</div>`).join('')}</div>`}
 const cardAt=(el,p)=>slides(p)[Math.min(el.__s||0,slides(p).length-1)];   /* the card on show (hide and save act on it) */
 document.addEventListener('scroll',e=>{const c=e.target;if(!c.classList||!c.classList.contains('f-car'))return;const el=c.closest('.f-post'),p=el&&postOf(el);if(!p)return;
  const i=Math.round(c.scrollLeft/Math.max(1,c.clientWidth));if(i===el.__s)return;el.__s=i;
@@ -60,6 +60,8 @@ const FD=$('#feed'),PFE=$('#pf');
 /* ---- the line under an account name: the song (♪) and the card's directory take turns, sliding over each other every few seconds;
    a line too long for its space scrolls (a marquee) with its edges faded. tapping it mutes or unmutes */
 const dir=n=>(DATA.paths[n[2]]||'').split(' › ').join(' · ');
+/* a post's directory; a search hit's starts with its deck (p.dk) */
+const postDir=p=>{const d=dir(p.n);return !p.dk||d==p.dk||d.startsWith(p.dk+' · ')?d:[p.dk,d].filter(Boolean).join(' · ')};
 function subHTML(items){items=items.filter(Boolean);if(!items.length)return'';
  return `<span class="f-sub${items.length>1?' two':''}">${items.map((t,i)=>`<span class="f-si2${i?'':' on'}"><span class="f-mq">${ESC(t)}</span></span>`).join('')}</span>`}
 function subs(el){el.querySelectorAll('.f-si2').forEach(s=>{const m=s.firstElementChild,o=m.scrollWidth-s.clientWidth;s.classList.toggle('mq',o>2);if(o>2)m.style.setProperty('--mq',-(o+24)+'px')})}
@@ -72,7 +74,7 @@ const dotsHTML=p=>slides(p).length>1?`<div class="f-dots">${slides(p).map((_,k)=
 const hashtags=(c,ex)=>ESC(c).replace(/#[^\s#]+/g,m=>`<span class="f-tag${ex&&ex.includes(m)?' f-ex':''}">${m}</span>`);   /* ex: exam hashtags (a slight accent tint) */
 const actions=p=>`${dotsHTML(p)}<div class="f-pa"><button class="f-lk${p.liked?' on':''}" aria-label="Like">${SVG(ICN.heart)}<span class="f-lkn">${fmt(p.likes+(p.liked?1:0))}</span></button><button class="f-cm" aria-label="Comments">${SVG(ICN.com)}<span>${fmt(p.coms)}</span></button><button class="f-sh" aria-label="Share">${SVG(ICN.send)}</button>${p===F.hp?'':`<button class="f-sv${isSaved(p)?' on':''}" aria-label="Save">${SVG(ICN.save)}</button>`}</div>`;
 function postHTML(p,i){const a=accOf(p.a);return `<article class="f-post${p.sr?' f-spost':''}" data-i="${i}">
-<header class="f-ph">${avatar(a)}<span class="f-pn"><b>${ESC(a.h)}</b>${subHTML([p.st&&'♪ '+p.st,p.n&&dir(p.n)])}</span>${p.sr?`<button class="f-sv${isSaved(p)?' on':''}" aria-label="Save">${SVG(ICN.save)}</button>`:''}${p.n||SPN[p.a]?`<button class="f-more" aria-label="More">${SVG(ICN.dots)}</button>`:''}</header>
+<header class="f-ph">${avatar(a)}<span class="f-pn"><b>${ESC(a.h)}</b>${subHTML([p.st&&'♪ '+p.st,p.n&&postDir(p)])}</span>${p.sr?`<button class="f-sv${isSaved(p)?' on':''}" aria-label="Save">${SVG(ICN.save)}</button>`:''}${p.n||SPN[p.a]?`<button class="f-more" aria-label="More">${SVG(ICN.dots)}</button>`:''}</header>
 <div class="f-pb f-load">${skel()}</div>
 ${p.sr?dotsHTML(p):actions(p)}
 ${p.cap?`<div class="f-pc"><b>${ESC(a.h)}</b> ${hashtags(p.cap,p.ex)}</div>`:''}
