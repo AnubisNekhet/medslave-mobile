@@ -175,7 +175,7 @@ class Rs(val ctx: Context) {
             post {
                 deck = d
                 loaded = true
-                initWeb(d.paths)
+                initWeb(d.shownPaths)
                 clozeOpts()
                 if (d.broken.isNotEmpty() && dialog == null) dialog = Dlg(if (d.broken.size == 1) "One deck couldn’t be read. Delete it in Settings › Decks and add it again." else "${d.broken.size} decks couldn’t be read. Delete them in Settings › Decks and add them again.")
                 pending?.let {
@@ -685,7 +685,7 @@ class Rs(val ctx: Context) {
         val f = runCatching { org.json.JSONArray(c.json).getJSONArray(4).optString(0) }.getOrDefault("")
         val text = f.replace(Regex("<ol class=\"mcq\"[\\s\\S]*?</ol>"), "").replace(Regex("\\{\\{c\\d+::([\\s\\S]*?)(::[\\s\\S]*?)?\\}\\}"), "$1")
             .replace(Regex("<br\\s*/?>", RegexOption.IGNORE_CASE), " ").replace(Regex("<[^>]*>"), "").replace("&nbsp;", " ").replace("&amp;", "&").replace(Regex("\\s+"), " ").trim().take(160)
-        feed.hide(c.n.id, c.o, text, deck.paths.getOrElse(c.n.p) { "" }.split(" › ").joinToString(" · "))
+        feed.hide(c.n.id, c.o, text, deck.shownPaths.getOrElse(c.n.p) { "" }.split(" › ").joinToString(" · "))
         leave(-1, true)
     }
 
@@ -882,7 +882,7 @@ class Rs(val ctx: Context) {
             settingsOpen = false
             study = false
             heatTick++
-            initWeb(deck.paths)
+            initWeb(deck.shownPaths)
             clozeOpts()
             feed.show() // the feed's heatmap post shows the imported activity
         }
@@ -1043,7 +1043,7 @@ class Rs(val ctx: Context) {
             busy = false
             dkMsg = ""
             deck = d
-            initWeb(d.paths)
+            initWeb(d.shownPaths)
             clozeOpts()
             then()
         }

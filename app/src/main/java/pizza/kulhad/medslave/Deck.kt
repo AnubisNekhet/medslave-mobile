@@ -45,9 +45,16 @@ class DeckPart(val id: String, val meta: Meta?, val bytes: Long, val tree: Deck,
     val name = root?.ifBlank { null } ?: meta?.name?.ifBlank { null } ?: "Deck"
 }
 
+/** a path under its deck's name, which isn't repeated when the path already starts with it (cards in the main deck itself) */
+internal fun underName(name: String, path: String) = if (path == name || path.startsWith("$name › ")) path else "$name › $path"
+
 /** broken: the folder ids of decks that couldn't be read (listed in Settings › Decks so they can be deleted; not in parts, so Note.src stays a parts index) */
 class Deck(val paths: List<String>, val pc: IntArray, val subjects: List<Subject>, val meta: Meta?, val parts: List<DeckPart> = emptyList(), src: Int = -1, pre: String = "", val broken: List<String> = emptyList()) {
     val empty get() = subjects.isEmpty()
+
+    /** the paths as cards, posts and search hits show them: with more than one deck each starts with its deck's name (the main deck,
+     dropped from `paths` at import). display only */
+    val shownPaths: List<String> by lazy { if (parts.size < 2) paths else parts.flatMap { p -> p.tree.paths.map { underName(p.name, it) } } }
 
     /** every note, subject by subject, and where each one is: the one id lookup for the whole app (the feed, Saved Cards, search), made on first use */
     val notes: List<Note> by lazy { subjects.flatMap { it.notes } }

@@ -315,7 +315,7 @@ class Feed(val rs: Rs) {
         io.execute {
             only = onlyOf(d)
             bySrc.clear()
-            val j = JSONObject().put("paths", JSONArray(d.paths)).put("source", rs.set.source).put("expl", true).put("tags", rs.set.tags)
+            val j = JSONObject().put("paths", JSONArray(d.shownPaths)).put("raw", JSONArray(d.paths)).put("source", rs.set.source).put("expl", true).put("tags", rs.set.tags)
                 .put("acc", JSONArray(acc.map { a -> JSONObject().put("h", a.h).put("ic", a.ic).put("c", a.c) }))
                 .put("posts", posts(0)).put("hcm", cms(Random(System.nanoTime()), AK_HANDLE)).put("groups", stories(b)).put("act", JSONObject(act())).put("saved", saved()).put("fol", JSONArray(follows.toList()))
             main.post {
@@ -902,8 +902,7 @@ class Feed(val rs: Rs) {
         }
     }
 
-    /** ten hits from `at`, as posts by the account that posts each note's subject: its first card, the others after it in a carousel.
-     dk: its deck's name, ahead of the path */
+    /** ten hits from `at`, as posts by the account that posts each note's subject: its first card, the others after it in a carousel */
     private fun hitPage(l: List<Note>, at: Int): JSONArray {
         val out = JSONArray()
         for (k in at until minOf(l.size, at + 10)) {
@@ -912,7 +911,6 @@ class Feed(val rs: Rs) {
             val os = n.ords.sorted()
             val p = JSONObject().put("a", accIndex(n).takeIf { it >= 0 } ?: 0).put("n", j).put("o", os[0])
                 .put("likes", 0).put("coms", 0).put("cap", "").put("cm", JSONArray()).put("t", "")
-                .put("dk", rs.deck.parts.getOrNull(n.src)?.name ?: "")
             if (os.size > 1) p.put("more", JSONArray(os.drop(1).map { JSONObject().put("n", j).put("o", it) }))
             out.put(p)
         }

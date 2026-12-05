@@ -60,8 +60,6 @@ const FD=$('#feed'),PFE=$('#pf');
 /* ---- the line under an account name: the song (♪) and the card's directory take turns, sliding over each other every few seconds;
    a line too long for its space scrolls (a marquee) with its edges faded. tapping it mutes or unmutes */
 const dir=n=>(DATA.paths[n[2]]||'').split(' › ').join(' · ');
-/* a post's directory; a search hit's starts with its deck (p.dk) */
-const postDir=p=>{const d=dir(p.n);return !p.dk||d==p.dk||d.startsWith(p.dk+' · ')?d:[p.dk,d].filter(Boolean).join(' · ')};
 function subHTML(items){items=items.filter(Boolean);if(!items.length)return'';
  return `<span class="f-sub${items.length>1?' two':''}">${items.map((t,i)=>`<span class="f-si2${i?'':' on'}"><span class="f-mq">${ESC(t)}</span></span>`).join('')}</span>`}
 function subs(el){el.querySelectorAll('.f-si2').forEach(s=>{const m=s.firstElementChild,o=m.scrollWidth-s.clientWidth;s.classList.toggle('mq',o>2);if(o>2)m.style.setProperty('--mq',-(o+24)+'px')})}
@@ -74,7 +72,7 @@ const dotsHTML=p=>slides(p).length>1?`<div class="f-dots">${slides(p).map((_,k)=
 const hashtags=(c,ex)=>ESC(c).replace(/#[^\s#]+/g,m=>`<span class="f-tag${ex&&ex.includes(m)?' f-ex':''}">${m}</span>`);   /* ex: exam hashtags (a slight accent tint) */
 const actions=p=>`${dotsHTML(p)}<div class="f-pa"><button class="f-lk${p.liked?' on':''}" aria-label="Like">${SVG(ICN.heart)}<span class="f-lkn">${fmt(p.likes+(p.liked?1:0))}</span></button><button class="f-cm" aria-label="Comments">${SVG(ICN.com)}<span>${fmt(p.coms)}</span></button><button class="f-sh" aria-label="Share">${SVG(ICN.send)}</button>${p===F.hp?'':`<button class="f-sv${isSaved(p)?' on':''}" aria-label="Save">${SVG(ICN.save)}</button>`}</div>`;
 function postHTML(p,i){const a=accOf(p.a);return `<article class="f-post${p.sr?' f-spost':''}" data-i="${i}">
-<header class="f-ph">${avatar(a)}<span class="f-pn"><b>${ESC(a.h)}</b>${subHTML([p.st&&'♪ '+p.st,p.n&&postDir(p)])}</span>${p.sr?`<button class="f-sv${isSaved(p)?' on':''}" aria-label="Save">${SVG(ICN.save)}</button>`:''}${p.n||SPN[p.a]?`<button class="f-more" aria-label="More">${SVG(ICN.dots)}</button>`:''}</header>
+<header class="f-ph">${avatar(a)}<span class="f-pn"><b>${ESC(a.h)}</b>${subHTML([p.st&&'♪ '+p.st,p.n&&dir(p.n)])}</span>${p.sr?`<button class="f-sv${isSaved(p)?' on':''}" aria-label="Save">${SVG(ICN.save)}</button>`:''}${p.n||SPN[p.a]?`<button class="f-more" aria-label="More">${SVG(ICN.dots)}</button>`:''}</header>
 <div class="f-pb f-load">${skel()}</div>
 ${p.sr?dotsHTML(p):actions(p)}
 ${p.cap?`<div class="f-pc"><b>${ESC(a.h)}</b> ${hashtags(p.cap,p.ex)}</div>`:''}
@@ -132,7 +130,7 @@ function hidePost(p){const k=p.n[0]+':'+p.o;A_.hide(String(p.n[0]),p.o,plain(p.n
  dropPosts(q=>q.n&&slides(q).some(c=>c.n[0]+':'+c.o==k))}   /* any post with that card, a carousel's too */
 /* Block: the app hides the account's subjects and sends them back (R.blocked); a profile of it closes */
 function blockAcc(ai){menuClose();if(ai<0&&!SPN[ai])return;A_.block(ai);if(PF.on&&PF.a==ai)pfClose()}
-const subj=n=>(DATA.paths[n[2]]||'').split(' › ')[0];   /* a card's subject: the first part of its deck path */
+const subj=n=>(DATA.raw[n[2]]||'').split(' › ')[0];   /* a card's subject: the first part of its deck path */
 /* posts for which test(post) holds fold away */
 function dropPosts(test){document.querySelectorAll('.f-post').forEach(x=>{const q=postOf(x);if(!q||!(q.n||SPN[q.a])||!test(q))return;
   if(RM()){x.remove();return}x.style.height=x.offsetHeight+'px';x.style.overflow='hidden';void x.offsetHeight;x.classList.add('f-gone');x.style.height='0px';setTimeout(()=>x.remove(),380)})}
