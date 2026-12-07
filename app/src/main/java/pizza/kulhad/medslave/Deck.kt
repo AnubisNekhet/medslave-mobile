@@ -40,8 +40,8 @@ class Node(val id: Int, val name: String, val segs: List<String>, all: Boolean =
 }
 
 /** one imported deck: its folder id, meta, size on disk, and its own tree (subjects without notes; its nodes study only its cards).
- name: its parent deck's (the main deck the importer dropped), else the file's */
-class DeckPart(val id: String, val meta: Meta?, val bytes: Long, val tree: Deck, root: String? = null) {
+ name: its parent deck's (the main deck the importer dropped), else the file's. link: where it was downloaded from (null: a file) */
+class DeckPart(val id: String, val meta: Meta?, val bytes: Long, val tree: Deck, root: String? = null, val link: String? = null) {
     val name = root?.ifBlank { null } ?: meta?.name?.ifBlank { null } ?: "Deck"
 }
 
@@ -246,7 +246,7 @@ object DeckStore {
                 }
                 val meta = Meta.of(info["meta"])
                 val size = File(dir, "deck.db").length() + (meta?.bytes ?: File(dir, "media").listFiles()?.sumOf { it.length() } ?: 0L) // the images' size as imported, not a walk of the folder
-                val part = DeckPart(dir.name, meta, size, Deck(ps, pcs, names.map { Subject(it, emptyList()) }, meta, src = src, pre = "${dir.name}/"), info["root"])
+                val part = DeckPart(dir.name, meta, size, Deck(ps, pcs, names.map { Subject(it, emptyList()) }, meta, src = src, pre = "${dir.name}/"), info["root"], info["link"]?.ifBlank { null })
                 /* read in full: now it joins the others */
                 mine.forEach { (sn, n) ->
                     seen.add(n.id)

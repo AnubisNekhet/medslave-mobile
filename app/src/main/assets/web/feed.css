@@ -239,6 +239,7 @@ body.av-solid .f-wave{background-image:none!important;color:var(--c);-webkit-tex
 #sq::placeholder{color:var(--text-fg-faint)}
 #sq::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .f-sbt{flex:none;width:38px;height:38px;border-radius:8px;display:grid;place-items:center;color:var(--text-fg);-webkit-tap-highlight-color:transparent}
+#sq:placeholder-shown+#sx{display:none}   /* × only with something typed */
 .f-sbt svg{width:21px;height:21px;display:block}.f-sbt:active{background:var(--pdiv)}
 .f-sbt{position:relative}.f-sbt.on::after{content:"";position:absolute;top:5px;right:5px;width:6px;height:6px;border-radius:50%;background:currentColor}   /* something picked in it */
 .f-chiprow{display:flex;align-items:flex-start;margin-bottom:-6px}

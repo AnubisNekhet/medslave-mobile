@@ -863,11 +863,18 @@ private fun RevealDemo(k: String) {
 
 @Composable
 private fun DecksSec(rs: Rs) {
-    /* every deck imported, oldest first (like Your playlists): name, counts and size; × deletes one */
+    /* every deck imported, oldest first (like Your playlists): name, counts and size; × deletes one. one that came from a link has a refresh button for its icon: the link is fetched again and
+       the deck updated (Rs.importUrl finds it by its link) */
     if (rs.deck.parts.isEmpty() && rs.deck.broken.isEmpty()) Txt("No decks yet. Add an Anki deck (.apkg) from a link or a file.", size = 14.sp, color = P.faint, modifier = Modifier.padding(vertical = 8.dp))
     rs.deck.parts.forEachIndexed { i, p ->
         Row(Modifier.fillMaxWidth().then(if (i > 0) Modifier.dashedBottom(P.divider, top = true) else Modifier).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(Ic.CARDS, 22.dp, P.text, 1.8f)
+            val link = p.link
+            if (link == null) {
+                Icon(Ic.CARDS, 22.dp, P.text, 1.8f)
+            } else {
+                // no clip: the touch area reaches past the 22dp icon
+                Box(Modifier.clickable(remember { MutableInteractionSource() }, null, enabled = !rs.busy, onClickLabel = "Refresh ${p.name}") { rs.importUrl(link) }) { Icon(Ic.REFRESH, 22.dp, if (rs.busy) P.faint else P.text, 1.8f) }
+            }
             Column(Modifier.weight(1f)) {
                 Txt(p.name, size = 14.4.sp, bold = true, lines = 1)
                 Txt((p.meta?.let { "%,d cards · %,d notes · ".format(it.cards, it.notes) } ?: "") + "%.1f MB".format(p.bytes / 1048576.0), size = 12.sp, color = P.faint)
@@ -888,7 +895,6 @@ private fun DecksSec(rs: Rs) {
     }
     if (rs.busy && rs.dkMsg.isNotEmpty()) Txt(rs.dkMsg, size = 13.sp, color = P.faint, modifier = Modifier.padding(top = 4.dp))
     Btn("Add a deck", Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 6.dp), p = true, h = 38.dp, size = 14.4.sp, enabled = !rs.busy) { rs.deckPick() }
-    Txt("Decks are stored inside the app, and Android won’t clear them on its own.", size = 12.8.sp, color = P.faint, modifier = Modifier.padding(bottom = 8.dp))
 }
 
 /** Add a deck: paste a link to an .apkg, or choose one from your files */

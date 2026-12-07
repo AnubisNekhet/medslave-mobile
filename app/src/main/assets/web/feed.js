@@ -302,6 +302,7 @@ function srRun(){const q=$('#sq').value.trim(),key=q+'\n'+SR.pk.sig+'\n'+SR.pk.o
  SR.err=null;SRL.innerHTML=SR.prog==100?'<div class="f-loadmore"><i class="lg"></i></div>':waitHTML();SRL.scrollTop=0;A_.search(q,SR.seq)}
 let SRT=0;$('#sq').addEventListener('input',()=>{clearTimeout(SRT);SRT=setTimeout(srRun,300)});
 $('#sq').addEventListener('keydown',e=>{if(e.key=='Enter'){e.preventDefault();clearTimeout(SRT);$('#sq').blur();srRun()}});
+$('#sx').onclick=()=>{clearTimeout(SRT);$('#sq').value='';$('#sq').focus();srRun()};   /* clears the text; the picked decks and tags stay */
 SRL.addEventListener('scroll',()=>{if(SR.more&&!SR.wait&&SRL.clientHeight+SRL.scrollTop>SRL.scrollHeight-SRL.clientHeight*1.5){SR.wait=true;A_.smore(SR.seq)}},{passive:true});
 SRL.addEventListener('touchstart',()=>{if(document.activeElement===$('#sq'))$('#sq').blur()},{passive:true});   /* scrolling the hits puts the keyboard away */
 function srRes(j){if(j.err){SR.err=j.err;if(j.seq===SR.seq){SRL.innerHTML=waitHTML();SR.n='–';count()}return}   /* a failure in the app: said, not a spinner left turning */
