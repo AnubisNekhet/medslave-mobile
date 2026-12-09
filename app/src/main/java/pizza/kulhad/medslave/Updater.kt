@@ -207,10 +207,14 @@ class Updater(private val rs: Rs) {
         }
     }
 
-    /** gives the APK to Android's package installer; it asks the user to confirm (see InstallReceiver) */
+    /** gives the APK to Android's package installer. it asks the user to confirm (see InstallReceiver), except from Android 12 when
+     medslave itself installed the version that's on the phone: then it installs straight away and the app restarts as the new one */
     private fun install(f: File) {
         val pi = rs.ctx.packageManager.packageInstaller
-        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply { setAppPackageName(rs.ctx.packageName) }
+        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
+            setAppPackageName(rs.ctx.packageName)
+            if (Build.VERSION.SDK_INT >= 31) setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+        }
         val id = pi.createSession(params)
         pi.openSession(id).use { s ->
             f.inputStream().use { i ->
