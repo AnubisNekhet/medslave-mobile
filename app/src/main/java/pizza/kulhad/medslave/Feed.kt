@@ -104,7 +104,7 @@ class FeedWeb(ctx: Context, f: Feed) : Page(ctx, "feed.html", false, { FeedBridg
 
     /** a like's colour (#hex): the accent, or Instagram red */
     fun like(hex: String) = js("document.documentElement.style.setProperty('--like','$hex')")
-    fun songsOn(j: String) = js("R.songsOn($j)")
+    fun songsOn(j: String, on: Boolean) = js("R.songsOn($j,$on)")
     fun opts(source: Boolean, tags: Boolean) = js("R.opts($source,true,$tags)")
     fun savedSet(j: String) = js("R.savedSet($j)")
     fun replay() = js("R.replay()")
@@ -369,7 +369,7 @@ class Feed(val rs: Rs) {
         made?.opts(rs.set.source, rs.set.tags)
     }
     fun songsChanged() {
-        made?.let { w -> w.songsOn(JSONArray(rs.reels.songs.filter { !it.dead && it.genre !in rs.set.goff }.map { rs.reels.key(it) }).toString()) }
+        made?.let { w -> w.songsOn(JSONArray(rs.reels.songs.filter { !it.dead && it.genre !in rs.set.goff }.map { rs.reels.key(it) }).toString(), rs.set.music) }
     }
 
     /* ---- the app tour's feed part: the page is asked where its controls are; they become root px for the overlay */
@@ -919,7 +919,7 @@ class Feed(val rs: Rs) {
 
     /** a song on about 80% of posts and stories: its index and "title · artist" (from the genres that are on) */
     private fun song(r: Random, o: JSONObject) {
-        if (r.nextFloat() >= .93f) return // 7% of posts and stories have no song
+        if (r.nextFloat() >= .93f || !rs.set.music) return // 7% of posts and stories have no song; none with Settings › Reels › Music off
         val ok = rs.reels.songs.withIndex().filter { (_, s) -> !s.dead && s.genre !in rs.set.goff }
         if (ok.isEmpty()) return
         val s = ok[r.nextInt(ok.size)].value

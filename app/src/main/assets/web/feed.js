@@ -356,8 +356,8 @@ const R={
  replay(){SONG=null;tune()},   /* the feed is back on screen: its song again */
  /* the songs that are on changed (a genre or playlist switched, a playlist edited): a post's or story's song that's no longer on is
     swapped for one that is (the same one each time for the same song), and the line under the account name follows */
- songsOn(keys){const on=new Set(keys),swap=s=>{if(!s||on.has(s)||!keys.length)return s;let h=0;for(const c of String(s))h=h*31+c.charCodeAt(0)|0;return keys[Math.abs(h)%keys.length]};
-  const fix=x=>{if(x&&x.s&&!on.has(x.s)){x.s=x.st=swap(x.s)}};
+ songsOn(keys,music=true){const on=new Set(keys),swap=s=>{if(!s||on.has(s)||!keys.length)return s;let h=0;for(const c of String(s))h=h*31+c.charCodeAt(0)|0;return keys[Math.abs(h)%keys.length]};
+  const fix=x=>{if(x&&x.s&&!music){x.s=x.st=''}else if(x&&x.s&&!on.has(x.s)){x.s=x.st=swap(x.s)}};   /* music off (Settings › Reels): every song goes */
   F.posts.forEach(fix);PF.list.forEach(fix);F.groups.forEach(g=>g.items.forEach(fix));PF.hl.forEach(g=>g.items.forEach(fix));if(F.next)F.next.forEach(g=>g.items.forEach(fix));
   document.querySelectorAll('.f-post').forEach(el=>{const p=postOf(el),n=el.querySelector('.f-ph .f-pn');if(!p||!p.n||!n)return;n.querySelector('.f-sub')?.remove();n.insertAdjacentHTML('beforeend',subHTML([p.st&&'♪ '+p.st,dir(p.n)]))});
   subs(document);if(SV.on)svShow(SV.g,SV.i);else{SONG=null;tune()}},

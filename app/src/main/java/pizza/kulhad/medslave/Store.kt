@@ -144,6 +144,7 @@ class Settings(private val st: Store) {
     var source by mutableStateOf(false)
     var goff by mutableStateOf(setOf<String>()) // music genres switched off
     var muted by mutableStateOf(false) // reel music muted (the note button)
+    var music by mutableStateOf(true) // Reels Mode: songs on reels, posts and stories; off: no music anywhere and no music button (Settings › Reels › Music)
     var nocom by mutableStateOf(false) // Reels Mode: hide comments (Settings › Reels)
     var tags by mutableStateOf(false) // show a card's tags at its bottom (Settings › Reviewing)
     var hidex by mutableStateOf(true) // an MCQ's explanation on the back of its answer card, on by default (Settings › Reviewing; stored as exback)
@@ -186,6 +187,7 @@ class Settings(private val st: Store) {
         scrollq = o.optDouble("scrollq", 6.0).toFloat().coerceIn(SCROLLS)
         scrolla = o.optDouble("scrolla", 4.0).toFloat().coerceIn(SCROLLS)
         muted = o.optBoolean("muted", false)
+        music = o.optBoolean("music", true)
         goff = o.optJSONArray("goff")?.let { a -> (0 until a.length()).map { a.optString(it) }.toSet() } ?: emptySet()
     }
     fun save() {
@@ -193,7 +195,7 @@ class Settings(private val st: Store) {
             SK,
             JSONObject().put("ordered", ordered).put("style", style).put("reveal", reveal).put("theme", theme).put("mode", mode).put("fakeload", fakeload).put("likered", redlike).put("likemiss", likemiss).put("missswipe", missswipe).put("accent", accent)
                 .put("reels", reels).put("feedreels", feedreels).put("source", source).put("nocom", nocom).put("tags", tags).put("volkeys", volkeys).put("exback", hidex).put("clozebtn", clozebtn).put("avatar", avatar).put("srnoprof", srnoprof).put("autoinstall", autoupdate)
-                .put("autoscroll", autoscroll).put("scrollq", scrollq.toDouble()).put("scrolla", scrolla.toDouble()).put("muted", muted).put("goff", JSONArray(goff.toList())).toString()
+                .put("autoscroll", autoscroll).put("scrollq", scrollq.toDouble()).put("scrolla", scrolla.toDouble()).put("muted", muted).put("music", music).put("goff", JSONArray(goff.toList())).toString()
         )
     }
 

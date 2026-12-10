@@ -585,8 +585,14 @@ class Reels(private val rs: Rs) {
                 icon = hd.second
                 color = colors.getOrPut(name) { pick(DCOL).second }
             }
-            set(c?.item?.song?.let(::playable) ?: nextSong())
-            armNext()
+            if (musicOn) {
+                set(c?.item?.song?.let(::playable) ?: nextSong())
+                armNext()
+            } else {
+                silence()
+            }
+        } else if (!musicOn) {
+            silence()
         } else {
             val own = c?.item?.song
             val s = if (own != null && own != song?.let(::key)) playable(own) else null // the feed played another meanwhile
@@ -648,6 +654,28 @@ class Reels(private val rs: Rs) {
     }
 
     /* ---- music */
+    private val musicOn get() = rs.set.music
+
+    /** music switched off (Settings › Reels › Music): nothing plays or waits in standby, and no song shows */
+    private fun silence() {
+        stop()
+        song = null
+        upcoming = null
+        armGen++
+        setGen++
+        au { dropNext() }
+    }
+
+    /** Settings › Reels › Music was switched: the reel on screen gets a song or goes quiet, and so do the feed's posts and stories */
+    fun musicChanged() {
+        if (!musicOn) {
+            silence()
+        } else if (on()) {
+            set(rs.cur?.item?.song?.let(::playable) ?: pick())
+            armNext()
+        }
+        rs.feed.songsChanged()
+    }
     private fun gOn(s: Song) = s.genre !in rs.set.goff
     fun pick(): Song {
         val ok = songs.filter { !it.dead && it !== song && gOn(it) }
@@ -757,6 +785,7 @@ class Reels(private val rs: Rs) {
 
     /** the feed's and stories' song: keeps playing if it's already the one */
     fun playSong(s: Song) {
+        if (!musicOn) return stop()
         if (song === s && want) return play()
         set(s)
     }
@@ -857,7 +886,7 @@ class Reels(private val rs: Rs) {
 
     /** the songs changed: the reviewer swaps its song if that one's off or gone; the feed and stories swap theirs (Feed.songsChanged) */
     fun genreChanged() {
-        if (rs.study) song?.let { if (!gOn(it) || songs.none { s -> s === it }) set(pick()) }
+        if (rs.study && musicOn) song?.let { if (!gOn(it) || songs.none { s -> s === it }) set(pick()) }
         rs.feed.songsChanged()
     }
 

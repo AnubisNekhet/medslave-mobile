@@ -507,11 +507,20 @@ private fun ReelsSec(rs: Rs, names: Map<String, String>) {
             rs.set.save()
         }
     }
+    Row2("Music") {
+        Switch(rs.set.music) {
+            rs.set.music = it
+            rs.set.save()
+            rs.reels.musicChanged()
+        }
+    }
     Head("Autoscroll")
     AutoScrollSec(rs)
-    Gap(8.dp)
-    /* not a section: it opens the music sheet over Settings */
-    SecRow(rs, names, 1, "mp", Ic.NOTE) { rs.reels.open("music") }
+    if (rs.set.music) {
+        Gap(8.dp)
+        /* not a section: it opens the music sheet over Settings */
+        SecRow(rs, names, 1, "mp", Ic.NOTE) { rs.reels.open("music") }
+    }
 }
 
 /** Settings › Progress, Updates & Help › Help */
