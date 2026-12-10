@@ -471,7 +471,12 @@ class Reels(private val rs: Rs) {
 
     // music
     var song by mutableStateOf<Song?>(null)
-    var muted by mutableStateOf(false)
+    var muted: Boolean
+        get() = rs.set.muted
+        set(v) {
+            rs.set.muted = v
+            rs.set.save()
+        }
 
     @Volatile private var want = false
 
