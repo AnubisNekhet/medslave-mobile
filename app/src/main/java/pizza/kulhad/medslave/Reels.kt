@@ -31,7 +31,27 @@ class Song(val title: String, val artist: String, var url: String, val art: Stri
     var dead = false
     var re = false
 }
-class Comment(val user: String, val time: String, val text: String, likes: Int, val color: Color) {
+
+/** a GIF comment's picture: assets/gifs/<id>.webp (animated, small enough to ship with the app), its size, and whether it jokes about a low IQ */
+class Gif(val id: Int, val w: Int, val h: Int, val low: Boolean)
+
+/** [l] with [extra]s (each once) between: the first is the 3rd to 8th item, then every 7th to 10th */
+internal fun <T> intersperse(l: List<T>, extra: List<T>, r: java.util.Random): List<T> {
+    val out = ArrayList<T>()
+    val more = extra.iterator()
+    var at = 2 + r.nextInt(6)
+    l.forEach {
+        if (out.size == at && more.hasNext()) {
+            out.add(more.next())
+            at += 7 + r.nextInt(4)
+        }
+        out.add(it)
+    }
+    return out
+}
+
+/** gif: shown in place of the text */
+class Comment(val user: String, val time: String, val text: String, likes: Int, val color: Color, val gif: Gif? = null) {
     var likes by mutableIntStateOf(likes)
     var liked by mutableStateOf(false)
 }
@@ -424,6 +444,7 @@ class Reels(private val rs: Rs) {
         val k = minOf(s.size, comments.size / 4)
         s.shuffled().take(k) + comments.shuffled().take(k * 4)
     } ?: comments
+    private val gifs by lazy { j.getJSONArray("gifs").let { a -> List(a.length()) { a.getJSONArray(it).let { g -> Gif(g.getInt(0), g.getInt(1), g.getInt(2), g.optInt(3) == 1) } } } }
     internal val names by lazy { strs("names") }
     internal val suffixes by lazy { strs("suffixes") }
     internal val times by lazy { strs("times") }
@@ -927,14 +948,16 @@ class Reels(private val rs: Rs) {
             val g = ++gen
             list.clear()
             loading = true
-            val q = commentsFor(name).shuffled().take(40)
+            val text: List<Any> = commentsFor(name).shuffled().take(40)
+            /* on a reel the low IQ ones stay out: they'd read as a dig right after a wrong answer */
+            val q = if (rs.set.gifs) intersperse(text, gifs.filter { !it.low || !rs.study }.shuffled(), java.util.Random()) else text
             var i = 0
             fun more() {
                 if (g != gen) return
                 loading = false
                 val n = if (rs.set.fakeload) minOf(q.size - i, rnd(1, 4)) else q.size - i // no fake loading: all at once
                 repeat(n) {
-                    list.add(Comment(pick(names) + pick(suffixes), pick(times), q[i], if (Math.random() < .3) 0 else rnd(1, 9000), pick(DCOL).second))
+                    list.add(Comment(pick(names) + pick(suffixes), pick(times), q[i] as? String ?: "", if (Math.random() < .3) 0 else rnd(1, 9000), pick(DCOL).second, q[i] as? Gif))
                     i++
                 }
                 if (i < q.size) h.postDelayed({ more() }, rnd(60, 260).toLong())

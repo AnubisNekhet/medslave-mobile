@@ -495,6 +495,14 @@ private fun ReelsSec(rs: Rs, names: Map<String, String>) {
             rs.set.save()
         }
     }
+    if (!rs.set.nocom) {
+        Row2("GIFs in comments") {
+            Switch(rs.set.gifs) {
+                rs.set.gifs = it
+                rs.set.save()
+            }
+        }
+    }
     Row2("Loading animations") {
         Switch(rs.set.fakeload) {
             rs.set.fakeload = it

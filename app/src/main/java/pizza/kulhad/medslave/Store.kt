@@ -146,6 +146,7 @@ class Settings(private val st: Store) {
     var muted by mutableStateOf(false) // reel music muted (the note button)
     var music by mutableStateOf(true) // Reels Mode: songs on reels, posts and stories; off: no music anywhere and no music button (Settings › Reels › Music)
     var nocom by mutableStateOf(false) // Reels Mode: hide comments (Settings › Reels)
+    var gifs by mutableStateOf(true) // GIFs among the comments in the comment sheet (Settings › Reels › GIFs in comments)
     var tags by mutableStateOf(false) // show a card's tags at its bottom (Settings › Reviewing)
     var hidex by mutableStateOf(true) // an MCQ's explanation on the back of its answer card, on by default (Settings › Reviewing; stored as exback)
     var volkeys by mutableStateOf(false) // the volume keys answer cards (Settings › Reviewing)
@@ -175,6 +176,7 @@ class Settings(private val st: Store) {
         feedreels = o.optBoolean("feedreels", false)
         source = o.optBoolean("source", false)
         nocom = o.optBoolean("nocom", false)
+        gifs = o.optBoolean("gifs", true)
         tags = o.optBoolean("tags", false)
         volkeys = o.optBoolean("volkeys", false)
         hidex = o.optBoolean("exback", true)
@@ -192,7 +194,7 @@ class Settings(private val st: Store) {
         st.set(
             SK,
             JSONObject().put("ordered", ordered).put("style", style).put("reveal", reveal).put("theme", theme).put("mode", mode).put("fakeload", fakeload).put("likered", redlike).put("likemiss", likemiss).put("missswipe", missswipe).put("accent", accent)
-                .put("reels", reels).put("feedreels", feedreels).put("source", source).put("nocom", nocom).put("tags", tags).put("volkeys", volkeys).put("exback", hidex).put("clozebtn", clozebtn).put("avatar", avatar).put("autoinstall", autoupdate)
+                .put("reels", reels).put("feedreels", feedreels).put("source", source).put("nocom", nocom).put("gifs", gifs).put("tags", tags).put("volkeys", volkeys).put("exback", hidex).put("clozebtn", clozebtn).put("avatar", avatar).put("autoinstall", autoupdate)
                 .put("autoscroll", autoscroll).put("scrollq", scrollq.toDouble()).put("scrolla", scrolla.toDouble()).put("muted", muted).put("music", music).put("goff", JSONArray(goff.toList())).toString()
         )
     }

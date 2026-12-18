@@ -580,7 +580,11 @@ private fun CommentSheet(rs: Rs, modifier: Modifier) {
                             Txt(c.user, size = 12.8.sp, bold = true)
                             Txt(c.time, size = 11.5.sp, color = P.faint)
                         }
-                        Txt(c.text, size = 13.6.sp, lh = 18.sp, modifier = Modifier.padding(top = 2.dp, bottom = 4.dp))
+                        if (c.gif != null) {
+                            key(c.gif) { GifView(rs, c.gif) }
+                        } else {
+                            Txt(c.text, size = 13.6.sp, lh = 18.sp, modifier = Modifier.padding(top = 2.dp, bottom = 4.dp))
+                        }
                         Txt("Reply", size = 11.5.sp, bold = true, color = P.faint)
                     }
                     Column(Modifier.clickable(remember { MutableInteractionSource() }, null) { c.liked = !c.liked }.padding(3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -604,6 +608,46 @@ private fun CommentSheet(rs: Rs, modifier: Modifier) {
     Row(Modifier.fillMaxWidth().solidLine(P.divider, true).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Field(text, { text = it }, "Add a comment for ${r.name}...", Modifier.weight(1f), ImeAction.Send) { post() }
         Box(Modifier.clickable(remember { MutableInteractionSource() }, null) { post() }.padding(6.dp)) { Txt("Post", bold = true, color = P.link) }
+    }
+}
+
+/** a comment's GIF: its room is kept from the start, the picture is read off the main thread and loops while it's on screen (a still one
+ with animations off, or before Android 9) */
+@Composable
+private fun GifView(rs: Rs, g: pizza.kulhad.medslave.Gif) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val pic by androidx.compose.runtime.produceState<android.graphics.drawable.Drawable?>(null, g) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val path = "gifs/${g.id}.webp"
+            runCatching {
+                if (android.os.Build.VERSION.SDK_INT >= 28) {
+                    android.graphics.ImageDecoder.decodeDrawable(android.graphics.ImageDecoder.createSource(ctx.assets, path))
+                } else {
+                    ctx.assets.open(path).use { android.graphics.drawable.Drawable.createFromStream(it, null) }
+                }
+            }.getOrNull()
+        }
+    }
+    val k = minOf(190f / g.w, 130f / g.h)
+    androidx.compose.ui.viewinterop.AndroidView(
+        factory = {
+            android.widget.ImageView(it).apply {
+                scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+                contentDescription = "GIF"
+            }
+        },
+        modifier = Modifier.padding(top = 5.dp, bottom = 6.dp).size((g.w * k).dp, (g.h * k).dp).clip(RoundedCornerShape(8.dp)).background(P.text.copy(alpha = .07f)),
+        onRelease = { it.setImageDrawable(null) },
+        update = { v ->
+            val d = pic
+            if (v.drawable !== d) {
+                v.setImageDrawable(d)
+                if (android.os.Build.VERSION.SDK_INT >= 28 && d is android.graphics.drawable.AnimatedImageDrawable && !rs.rm()) d.start()
+            }
+        }
+    )
+    DisposableEffect(g) {
+        onDispose { if (android.os.Build.VERSION.SDK_INT >= 28) (pic as? android.graphics.drawable.AnimatedImageDrawable)?.stop() }
     }
 }
 
