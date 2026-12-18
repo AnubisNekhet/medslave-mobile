@@ -150,7 +150,6 @@ class Settings(private val st: Store) {
     var hidex by mutableStateOf(true) // an MCQ's explanation on the back of its answer card, on by default (Settings › Reviewing; stored as exback)
     var volkeys by mutableStateOf(false) // the volume keys answer cards (Settings › Reviewing)
     var clozebtn by mutableStateOf(false) // sequential clozes step by a button, not a tap on the cloze (Settings › Reviewing)
-    var srnoprof by mutableStateOf(true) // Reels Mode: search hits show their deck path, not the account (Settings › Reels › Hide Profiles in Search View)
     var avatar by mutableStateOf("waves") // Reels Mode's account avatars: waves | solid (Settings › Appearance › Profile style)
     var autoupdate by mutableStateOf(false) // a newer release downloads and installs by itself, off by default (Settings › Progress, Updates & Help; stored as autoinstall)
     var autoscroll by mutableStateOf(false) // Reels Mode: the bot button under Save, which moves through the reels by itself (Settings › Reels › Autoscroll)
@@ -180,7 +179,6 @@ class Settings(private val st: Store) {
         volkeys = o.optBoolean("volkeys", false)
         hidex = o.optBoolean("exback", true)
         clozebtn = o.optBoolean("clozebtn", false)
-        srnoprof = o.optBoolean("srnoprof", true)
         avatar = o.optString("avatar", "waves").let { if (it == "solid") it else "waves" }
         autoupdate = o.optBoolean("autoinstall", false) // not "autoupdate": every save wrote that one, with the old default (on)
         autoscroll = o.optBoolean("autoscroll", false)
@@ -194,7 +192,7 @@ class Settings(private val st: Store) {
         st.set(
             SK,
             JSONObject().put("ordered", ordered).put("style", style).put("reveal", reveal).put("theme", theme).put("mode", mode).put("fakeload", fakeload).put("likered", redlike).put("likemiss", likemiss).put("missswipe", missswipe).put("accent", accent)
-                .put("reels", reels).put("feedreels", feedreels).put("source", source).put("nocom", nocom).put("tags", tags).put("volkeys", volkeys).put("exback", hidex).put("clozebtn", clozebtn).put("avatar", avatar).put("srnoprof", srnoprof).put("autoinstall", autoupdate)
+                .put("reels", reels).put("feedreels", feedreels).put("source", source).put("nocom", nocom).put("tags", tags).put("volkeys", volkeys).put("exback", hidex).put("clozebtn", clozebtn).put("avatar", avatar).put("autoinstall", autoupdate)
                 .put("autoscroll", autoscroll).put("scrollq", scrollq.toDouble()).put("scrolla", scrolla.toDouble()).put("muted", muted).put("music", music).put("goff", JSONArray(goff.toList())).toString()
         )
     }

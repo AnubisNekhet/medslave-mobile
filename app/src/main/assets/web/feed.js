@@ -143,7 +143,7 @@ function postClick(e){if(!e.target.closest('.f-menu,.f-more'))menuClose();const 
  if(e.target.closest('.f-nt')){menuClose();return A_.note(String(cardAt(el,p).n[0]))}
  if(e.target.closest('.f-block'))return blockAcc(p.a);
  if(e.target.closest('.f-hide')){menuClose();return hidePost(cardAt(el,p))}
- if(e.target.closest('.f-ph .f-av,.f-ph .f-pn b')&&!(p.sr&&document.body.classList.contains('sr-noprof')))return openAccount(p);
+ if(e.target.closest('.f-ph .f-av,.f-ph .f-pn b')&&!p.sr)return openAccount(p);
  if(e.target.closest('.f-sub'))return p.sr?undefined:A_.mute();   /* a search hit's line is its deck path: no song to mute */
  if(e.target.closest('.f-lk'))return like(el,p,!p.liked);
  const cm=e.target.closest('.f-pa .f-cm'),sh=e.target.closest('.f-sh'),sv=e.target.closest('.f-sv');
@@ -350,7 +350,6 @@ const R={
  opts(source,expl,tags){SET.source=!!source;SET.expl=expl!==false;SET.tags=!!tags},   /* Settings › Reviewing (cards drawn from now on) */
  fake(v){F.nofake=!v},   /* Settings › Reels › Loading animations */
  nocom(v){document.body.classList.toggle('nocom',!!v)},
- srnoprof(v){document.body.classList.toggle('sr-noprof',!!v);subs(SRL)},   /* Settings › Reels › Hide Profiles in Search View: a hit's deck path in place of its account */
  avatars(solid){document.body.classList.toggle('av-solid',!!solid)},   /* Settings › Appearance › Profile style: plain avatars, no waves */   /* Settings › Reels › Hide comments */
  close(){svClose()},
  replay(){SONG=null;tune()},   /* the feed is back on screen: its song again */

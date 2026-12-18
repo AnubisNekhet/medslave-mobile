@@ -98,7 +98,6 @@ class FeedWeb(ctx: Context, f: Feed) : Page(ctx, "feed.html", false, { FeedBridg
     fun heat(j: String) = js("R.heat($j)")
     fun refreshed(j: String) = js("R.refreshed($j)")
     fun nocom(v: Boolean) = js("R.nocom($v)")
-    fun srnoprof(v: Boolean) = js("R.srnoprof($v)") // Settings › Reels › Hide Profiles in Search View
     fun avatars(solid: Boolean) = js("R.avatars($solid)") // Settings › Appearance › Profile style
     fun fake(v: Boolean) = js("R.fake($v)")
 
@@ -353,9 +352,9 @@ class Feed(val rs: Rs) {
     /** answers revealed per day (medslave:activity), for the heatmap post */
     private fun act(): String = rs.store.get(AK) ?: "{}"
 
-    /** the app was opened: the feed starts at the top, on the heatmap post */
+    /** the app was opened: the feed starts at the top, on the heatmap post. Left in the search view, it stays there */
     fun opened() {
-        made?.top(true)
+        if (!searchOpen) made?.top(true)
     }
 
     /** the song of the post or story on screen (-1: none) */
@@ -717,7 +716,7 @@ class Feed(val rs: Rs) {
     }
 
     /* ---- hidden subjects (Block on an account: a profile's ⋯, a post's or a reel's menu): every subject the account posts is hidden,
-       which works like hiding each of its cards. kept by name; listed in Settings › Feed › Hidden subjects */
+       which works like hiding each of its cards. kept by name; listed in Settings › Hidden content › Hidden subjects */
     class HiddenSubj(val name: String, val by: String, val cards: Int)
     private fun subjList(): JSONArray = runCatching { JSONArray(rs.store.get(HIDSUB) ?: "[]") }.getOrDefault(JSONArray())
 

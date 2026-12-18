@@ -270,7 +270,7 @@ body.av-solid .f-wave{background-image:none!important;color:var(--c);-webkit-tex
 #srl .f-pb .prettify-flashcard{max-height:none;overflow:visible}
 #srl .f-pmore{display:none!important}
 .f-spost .f-dots{padding:8px 0 10px}
-/* Settings › Appearance › Hide Profiles in Search View (on by default): a hit's header is its deck path, where the avatar and name were */
-body.sr-noprof .f-spost .f-ph .f-av,body.sr-noprof .f-spost .f-pn>b{display:none}
-body.sr-noprof .f-spost .f-ph{min-height:34px;padding-left:14px}
-body.sr-noprof .f-spost .f-pn .f-sub{height:20px;margin-top:0;font-size:15px}
+/* the search view: a hit's header is its deck path, where the avatar and name were */
+#srl .f-spost .f-ph .f-av,#srl .f-spost .f-pn>b{display:none}
+#srl .f-spost .f-ph{min-height:34px;padding-left:14px}
+#srl .f-spost .f-pn .f-sub{height:20px;margin-top:0;font-size:15px}

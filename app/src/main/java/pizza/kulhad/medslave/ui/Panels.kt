@@ -84,12 +84,12 @@ import pizza.kulhad.medslave.THEMES
 /* ---------------------------------------------------------------- settings (#sp): a menu of Appearance, Reviewing, Data */
 @Composable
 fun SettingsPanel(rs: Rs) {
-    val names = mapOf("ap" to "Appearance", "rv" to "Reviewing", "fd" to "Feed", "rl" to "Reels", "mp" to "Music Playlist", "hd" to "Hidden cards", "hs" to "Hidden subjects", "dk" to "Decks", "pg" to "Progress, Updates & Help")
+    val names = mapOf("ap" to "Appearance", "rv" to "Reviewing", "fd" to "Hidden content", "rl" to "Reels", "mp" to "Music Playlist", "hd" to "Hidden cards", "hs" to "Hidden subjects", "dk" to "Decks", "pg" to "Progress, Updates & Help")
     androidx.activity.compose.BackHandler(rs.settingsSec != null) { rs.settingsSec = upOf(rs.settingsSec) }
     Popup({ SettingsTitle(rs, names) }, { rs.settingsOpen = false }) { SettingsBody(rs, names) }
 }
 
-/** where a settings section's back goes: Feed's lists back to Feed, the rest to the menu */
+/** where a settings section's back goes: the hidden lists back to Hidden content, the rest to the menu */
 private fun upOf(sec: String?) = if (sec == "hd" || sec == "hs") "fd" else null
 
 @Composable
@@ -114,7 +114,7 @@ private fun SettingsBody(rs: Rs, names: Map<String, String>) {
             }.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
             when (sec) {
-                null -> listOf("ap" to Ic.PALETTE, "rv" to Ic.CARDS, "dk" to Ic.DB, "fd" to Ic.HOME, "rl" to Ic.REELS, "pg" to Ic.HISTORY)
+                null -> listOf("ap" to Ic.PALETTE, "rv" to Ic.CARDS, "dk" to Ic.DB, "fd" to Ic.EYEOFF, "rl" to Ic.REELS, "pg" to Ic.HISTORY)
                     .filter { it.first != "rl" || rs.set.reels }.forEachIndexed { i, (k, ic) -> SecRow(rs, names, i, k, ic) }
                 "fd" -> {
                     rs.feed.hiddenTick // the counts follow the lists
@@ -189,7 +189,7 @@ private fun secs(v: Float) = "${if (v % 1 == 0f) v.toInt().toString() else v.toS
 /** Settings › Reels › Autoscroll: the bot button on or off, and its waits */
 @Composable
 private fun AutoScrollSec(rs: Rs) {
-    Row2("Enable autoscroll", "Adds a bot button under Save in reels. Tap it to start or stop") {
+    Row2("Enable autoscroll") {
         Switch(rs.set.autoscroll) {
             rs.set.autoscroll = it
             if (!it) rs.autoOn = false
@@ -206,7 +206,7 @@ private fun AutoScrollSec(rs: Rs) {
 @Composable
 private fun UpdatesSec(rs: Rs) {
     val u = rs.updater
-    Row2("Auto updates", "A newer release downloads and goes to the installer as soon as it's found. Android still asks you to confirm") {
+    Row2("Auto updates") {
         Switch(rs.set.autoupdate) {
             rs.set.autoupdate = it
             rs.set.save()
@@ -217,7 +217,7 @@ private fun UpdatesSec(rs: Rs) {
     }
 }
 
-/** a row of the settings menu (or of Feed) that opens section k; n: a count shown before the chevron */
+/** a row of the settings menu (or of Hidden content) that opens section k; n: a count shown before the chevron */
 @Composable
 private fun SecRow(rs: Rs, names: Map<String, String>, i: Int, k: String, ic: String, n: Int = -1, go: () -> Unit = { rs.settingsSec = k }) {
     Row(
@@ -250,7 +250,7 @@ internal fun PresetRow(i: Int, name: String, sub: String?, on: Boolean, drop: ((
     }
 }
 
-/** Settings › Feed › Hidden subjects: the subjects hidden by blocking an account; Unhide brings a subject's cards back */
+/** Settings › Hidden content › Hidden subjects: the subjects hidden by blocking an account; Unhide brings a subject's cards back */
 @Composable
 private fun HiddenSubjSec(rs: Rs) {
     rs.feed.hiddenTick // re-read when the list changes
@@ -283,7 +283,7 @@ private fun HiddenSubjSec(rs: Rs) {
     }
 }
 
-/** Settings › Feed › Hidden cards: the cards hidden from a post's menu; Unhide lets one come up again */
+/** Settings › Hidden content › Hidden cards: the cards hidden from a post's menu; Unhide lets one come up again */
 @Composable
 private fun HiddenSec(rs: Rs) {
     rs.feed.hiddenTick // re-read when the list changes
@@ -483,27 +483,21 @@ private fun ReelsSec(rs: Rs, names: Map<String, String>) {
             rs.feed.sync()
         }
     }
-    Row2("Red likes", "Likes in Instagram red instead of the accent") {
+    Row2("Red likes") {
         Switch(rs.set.redlike) {
             rs.set.redlike = it
             rs.set.save()
         }
     }
-    Row2("Hide comments", "No comment buttons or comments in the feed and on reels") {
+    Row2("Hide comments") {
         Switch(rs.set.nocom) {
             rs.set.nocom = it
             rs.set.save()
         }
     }
-    Row2("Loading animations", "Placeholders and short waits, as if the feed were online") {
+    Row2("Loading animations") {
         Switch(rs.set.fakeload) {
             rs.set.fakeload = it
-            rs.set.save()
-        }
-    }
-    Row2("Hide Profiles in Search View", "Search results show their deck path instead of an account") {
-        Switch(rs.set.srnoprof) {
-            rs.set.srnoprof = it
             rs.set.save()
         }
     }
@@ -533,7 +527,7 @@ private fun HelpSec(rs: Rs) {
             tdone = false
         }
     }
-    Row2("Show the tutorial again", "The app tour and the swipe demo show again") {
+    Row2("Show the tutorial again") {
         Btn(if (tdone) "Done" else "Reset", enabled = !tdone, h = 37.dp, size = 14.4.sp, pad = 18.dp) {
             rs.resetTutorial()
             tdone = true
