@@ -139,7 +139,7 @@ private fun Menu(rs: Rs) {
                     kotlinx.coroutines.delay(300)
                     if (rs.tourClear() && rs.tour == null && !rs.tourSeen("menu")) rs.tour = "menu"
                 }
-                Row(Modifier.padding(top = 26.dp, bottom = 19.dp).tourTarget(rs, "menu.logo").scale(sc).clickable(src, null) { rs.creditsOpen = true }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.padding(top = 26.dp, bottom = 19.dp).scale(sc).clickable(src, null) { rs.creditsOpen = true }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Logo(26.dp)
                     Txt("medslave", size = 32.sp, bold = true, spacing = (-.64).sp)
                 }

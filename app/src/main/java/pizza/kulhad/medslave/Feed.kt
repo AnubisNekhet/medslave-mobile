@@ -372,7 +372,7 @@ class Feed(val rs: Rs) {
     }
 
     /* ---- the app tour's feed part: the page is asked where its controls are; they become root px for the overlay */
-    private val TOUR_SEL = JSONObject().put("feed.arch", "#arch").put("feed.story", "#stories .f-st .f-ring").put("feed.heat", "#posts [data-i=\"h\"] .f-hmb")
+    private val TOUR_SEL = JSONObject().put("feed.arch", "#arch").put("feed.story", "#stories .f-st .f-ring").put("feed.srch", "#srch")
         .put("feed.more", "#posts .f-post:not([data-i=\"h\"]) .f-more").put("feed.acc", "#posts .f-post:not([data-i=\"h\"]) .f-ph .f-pn b")
     fun askRects() {
         web.rects(TOUR_SEL.toString())

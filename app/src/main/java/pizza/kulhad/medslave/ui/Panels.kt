@@ -1051,6 +1051,7 @@ fun Tutorial(rs: Rs) {
                 },
                 align = TextAlign.Center
             )
+            if (rs.deck.hasMcq) Txt("On an MCQ, tap your answer instead.", align = TextAlign.Center)
             Txt((if (reel) "" else "Or tap Next › if you knew it. ") + "Missed cards come back 20–40 cards later.", size = 13.6.sp, color = P.faint, align = TextAlign.Center)
             Btn("Got it", Modifier.padding(top = 4.dp), onClick = close)
         }

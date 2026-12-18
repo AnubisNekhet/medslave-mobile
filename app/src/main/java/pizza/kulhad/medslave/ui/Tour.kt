@@ -72,21 +72,20 @@ private fun tourSteps(rs: Rs, part: String): List<TStep> {
         val p = rs.deck.parts.firstOrNull()
         val kids = p?.tree?.subjects?.firstOrNull()?.let { s -> p.tree.top.find { it.name == s.name }?.kids?.isNotEmpty() } == true
         listOf(
-            TStep("menu.logo", "Tap the logo for the credits: a pie of every deck’s subjects."),
             TStep("menu.pager", "Swipe sideways for your other decks.", 's'),
             TStep("menu.all", if (rs.deck.parts.size > 1) "Study every card in this deck, or in all of them." else "Study every card in your deck."),
             TStep("menu.subject", "Tap a subject to start it" + (if (reels) " as reels" else "") + "." + (if (kids) " ⌄ picks a subdeck." else "")),
-            TStep("menu.gear", "Settings: decks, progress, the feed and how things look.", round = true),
+            TStep("menu.gear", "Settings: add decks, back up your progress and change how things look.", round = true),
             TStep("bar.home", "Home is your feed.", round = true),
             TStep("bar.reels", "Reels picks up where you left off.", round = true)
         )
     } else {
         listOf(
+            TStep("feed.story", "Stories: a few cards from each subject.", round = true),
+            TStep("feed.acc", "Tap an account to see its profile and follow it."),
+            TStep("feed.more", "⋯ › Hide keeps a card out of your feed and reels. Block hides everything that account posts.", round = true),
+            TStep("feed.srch", "Search every card by its text, deck or tag.", round = true),
             TStep("feed.arch", "Your saved cards. Tap the bookmark on any post to save it.", round = true),
-            TStep("feed.story", "Stories: a few cards from each subject. Tap an account to open its profile.", round = true),
-            TStep("feed.heat", "Your daily cards. Tap a day for its count, and keep the streak going."),
-            TStep("feed.more", "⋯ › Hide keeps a card out of your feed and reels; Block hides everything that account posts.", round = true),
-            TStep("feed.acc", "Tap an account for its profile. Follow it for the Following filter."),
             TStep("bar.home", "Hold Home to choose what plays in Reels.", 'h', round = true)
         )
     }
