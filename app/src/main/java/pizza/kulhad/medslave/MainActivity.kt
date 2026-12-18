@@ -264,6 +264,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         rs.resumed = true
+        rs.updater.openInstaller()
         rs.reels.pause(false)
     }
     override fun onDestroy() {

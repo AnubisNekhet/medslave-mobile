@@ -202,7 +202,7 @@ private fun AutoScrollSec(rs: Rs) {
     Slider(rs.set.scrolla, SCROLLS, SCROLLSTEP, { rs.set.scrolla = it }) { rs.set.save() }
 }
 
-/** Settings › Progress, Updates & Help › Updates: auto updates (off by default) and a check for a newer release now */
+/** Settings › Progress, Updates & Help › Updates: auto updates (off by default), a check for a newer release now, and which installer */
 @Composable
 private fun UpdatesSec(rs: Rs) {
     val u = rs.updater
@@ -214,6 +214,12 @@ private fun UpdatesSec(rs: Rs) {
     }
     Row2("Check for updates", u.lookMsg.ifEmpty { "Look for a newer release on GitHub" }) {
         Btn(if (u.checking) "Checking…" else "Check", enabled = !u.checking, h = 37.dp, size = 14.4.sp, pad = 18.dp) { u.look() }
+    }
+    Row2("Use the system installer") {
+        Switch(rs.set.sysinstall) {
+            rs.set.sysinstall = it
+            rs.set.save()
+        }
     }
 }
 

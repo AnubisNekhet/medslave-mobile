@@ -58,5 +58,16 @@
         </activity>
         <!-- the package installer's answer to an update (Updater) -->
         <receiver android:name=".InstallReceiver" android:exported="false" />
+
+        <!-- lets Android's install screen read a downloaded update (Settings: Use the system installer) -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.update"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/update_files" />
+        </provider>
     </application>
 </manifest>

@@ -130,6 +130,7 @@ class Updater(private val rs: Rs) {
     fun later() {
         if (progress >= 1f) return
         job++
+        ready = null
         progress = -1f
         status = ""
         offer = null
@@ -190,6 +191,14 @@ class Updater(private val rs: Rs) {
                 }
                 return@thread
             }
+            if (rs.set.sysinstall) {
+                h.post {
+                    if (job != mine) return@post
+                    ready = f
+                    if (rs.resumed) openInstaller() else status = "Downloaded"
+                }
+                return@thread
+            }
             h.post {
                 progress = 1f
                 status = "Installing…"
@@ -204,6 +213,27 @@ class Updater(private val rs: Rs) {
                     status = "Waiting for the installer…"
                 }
             }
+        }
+    }
+
+    private var ready: File? = null // downloaded, waiting for the app to be on screen: Android blocks opening its installer from the background
+
+    /** Settings › Use the system installer: opens the APK in Android's own install screen, as a file manager would. The file stays until the
+     next start (the installer reads it), and the popup closes, so a cancelled install leaves the app as it was. Also run when the app comes back */
+    fun openInstaller() {
+        val f = ready ?: return
+        val a = rs.activity ?: return
+        ready = null
+        progress = -1f
+        val ok = runCatching {
+            val uri = androidx.core.content.FileProvider.getUriForFile(rs.ctx, rs.ctx.packageName + ".update", f)
+            a.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+        }.isSuccess
+        if (ok) {
+            status = ""
+            offer = null
+        } else {
+            status = "Couldn't open the installer. Try again"
         }
     }
 
