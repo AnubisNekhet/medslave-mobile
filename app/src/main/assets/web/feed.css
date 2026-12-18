@@ -210,7 +210,6 @@ body.av-solid .f-wave{background-image:none!important;color:var(--c);-webkit-tex
 .f-sl>.prettify-flashcard{flex:1;display:flex;flex-direction:column;justify-content:center;min-width:0}
 .f-dots{display:flex;justify-content:center;gap:4px;padding:10px 0;border-bottom:1px dashed var(--pdiv);pointer-events:none}   /* their own row under the cards, above the post's divider */
 .f-pb:has(+.f-dots){border-bottom:0}   /* the divider moves under the dots */
-.f-dots+.f-pa{padding-top:5px}   /* no leftover gap under that line (it used to be the dots' -6px) */
 .f-dots i{width:6px;height:6px;border-radius:50%;background:var(--pdiv)}.f-dots i.on{background:var(--text-fg)}
 
 
